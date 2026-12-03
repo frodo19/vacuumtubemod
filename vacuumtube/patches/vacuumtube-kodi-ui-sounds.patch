@@ -1,0 +1,418 @@
+From e90327649428daba40d24cf795068e23ae6352cc Mon Sep 17 00:00:00 2001
+From: frodo19 <frodo19@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 20:43:57 +0100
+Subject: [PATCH] feat: Kodi UI sounds in menus, using the sound pack active in
+ Kodi
+
+Plays the Kodi cursor, click and back sounds on remote navigation, select and
+back. Always silent while a video is open (watch route or active playback).
+
+- Controls & Devices -> Kodi UI Sounds: toggles for the three sounds and a
+  volume setting (25% default)
+- The add-on copies the sound pack selected in Kodi (Settings -> Interface ->
+  Sound -> UI sounds, including skin default sounds) to the app at every start,
+  because the Flatpak sandbox cannot read Kodi's own folders. The pack's
+  sounds.xml decides which WAV is used for cursor, select and back
+- Falls back to the original Kodi WAV files (fetched once and cached) when no
+  usable pack is active
+- English and Hungarian strings
+---
+ locale/en.json                                |  13 ++
+ locale/hu.json                                |  13 ++
+ src/config.js                                 |   4 +
+ src/index.js                                  |   6 +
+ src/kodi-ui-sounds.js                         |  95 ++++++++++++
+ src/preload/modules/kodi-ui-sounds.js         | 138 ++++++++++++++++++
+ src/preload/modules/settings/pages/index.js   |   1 +
+ .../modules/settings/pages/kodi-ui-sounds.js  |  18 +++
+ src/preload/modules/settings/schema.js        |   3 +-
+ 9 files changed, 290 insertions(+), 1 deletion(-)
+ create mode 100644 src/kodi-ui-sounds.js
+ create mode 100644 src/preload/modules/kodi-ui-sounds.js
+ create mode 100644 src/preload/modules/settings/pages/kodi-ui-sounds.js
+
+diff --git a/locale/en.json b/locale/en.json
+index a026e8c..7071c97 100644
+--- a/locale/en.json
++++ b/locale/en.json
+@@ -391,6 +391,19 @@
+             "title": "Experimental Instant Menus (45-second feed cache)",
+             "description": "Reuse recent Home, Subscriptions and Library feed responses in memory when revisiting within 45 seconds. No first-visit speedup; progress may briefly be stale. No disk cache. Disable if menus behave unexpectedly."
+         },
++        "kodi_ui_sounds": {
++            "title": "Kodi UI Sounds",
++            "description": "The original Kodi cursor, click and back sounds in menus. Always silent while a video is open.",
++            "navigation_title": "Navigation",
++            "navigation_description": "Cursor sound on directional remote movement",
++            "select_title": "Enter / Select",
++            "select_description": "Click sound when selecting an item",
++            "back_title": "Back",
++            "back_description": "Back sound when returning to a previous menu",
++            "volume_down": "Volume −5%",
++            "volume_up": "Volume +5%",
++            "volume_current": "Current volume: {0}%"
++        },
+         "subtitle_translation": {
+             "title": "Auto-translate subtitles",
+             "description": "YouTube WEB translation targets in the native TV caption menu.",
+diff --git a/locale/hu.json b/locale/hu.json
+index d00347c..7e6ebd8 100644
+--- a/locale/hu.json
++++ b/locale/hu.json
+@@ -376,6 +376,19 @@
+             "title": "Kísérleti azonnali menük (45 másodperces hírfolyam-gyorsítótár)",
+             "description": "A friss Kezdőlap, Feliratkozások és Könyvtár hírfolyam-válaszokat a memóriában újra felhasználja, ha 45 másodpercen belül térsz vissza. Az első látogatást nem gyorsítja, és a haladás kis időre elavult lehet. Nincs lemezes gyorsítótár. Kapcsold ki, ha a menük szokatlanul viselkednek."
+         },
++        "kodi_ui_sounds": {
++            "title": "Kodi UI hangok",
++            "description": "Az eredeti Kodi kurzor-, kattintás- és vissza-hangok a menükben. Videó közben mindig néma.",
++            "navigation_title": "Navigáció",
++            "navigation_description": "Kurzorhang a távirányító iránygombjaira",
++            "select_title": "Enter / Kiválasztás",
++            "select_description": "Kattintás-hang elem kiválasztásakor",
++            "back_title": "Vissza",
++            "back_description": "Vissza-hang az előző menübe lépéskor",
++            "volume_down": "Hangerő −5%",
++            "volume_up": "Hangerő +5%",
++            "volume_current": "Jelenlegi hangerő: {0}%"
++        },
+         "subtitle_translation": {
+             "title": "Feliratok automatikus fordítása",
+             "description": "YouTube WEB fordítási célnyelvek a natív TV-s felirat-menüben.",
+diff --git a/src/config.js b/src/config.js
+index e804780..a08288d 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -57,6 +57,10 @@ const defaults = { //mess
+     subtitle_remember_translation: false, //reuse the auto-translation language last picked in the caption menu
+     subtitle_translate_lang: '', //set automatically by subtitle-remember-translation
+     settings_ui_scale: 0, //VacuumTube settings window size in percent (0 = automatic, follows screen width)
++    kodi_ui_sounds_navigation: true, //original Kodi cursor.wav on remote direction presses (menus only, never during playback)
++    kodi_ui_sounds_select: true, //original Kodi click.wav on Enter/Select
++    kodi_ui_sounds_back: true, //original Kodi back.wav on Back/Escape
++    kodi_ui_sounds_volume: 25, //Kodi UI sounds volume, 0-100 percent
+     stats_key: '', //key code that toggles Stats for nerds (learned from settings)
+     screenshot_key: '', //key code that saves a screenshot (learned from settings)
+     player_bar_offset: 0, //move the player control bar down by this many pixels
+diff --git a/src/index.js b/src/index.js
+index 5c06661..24c1282 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -50,6 +50,7 @@ let win;
+ let config;
+ let windowDeeplink = null;
+ 
++const kodiSounds = require('./kodi-ui-sounds.js')
+ const desktopCaptions = require('./desktop-captions').createDesktopCaptionService({ electron })
+ async function main() {
+     if (argv['version']) {
+@@ -358,6 +359,11 @@ async function main() {
+     userstyles.setup({ userData, getWindow: () => win })
+     userscripts.setup({ userData })
+ 
++    kodiSounds.setup({
++        ipcMain: electron.ipcMain, userData,
++        allowed: (sender) => !!(win && !win.isDestroyed() && sender === win.webContents) &&
++            /^https:\/\/www\.youtube\.com\/tv(?:[?#]|$)/.test(sender.getURL())
++    })
+     electron.ipcMain.handle('vt-desktop-captions-get', (event, id) => {
+         const sender = event.sender
+         const allowed = !!(win && !win.isDestroyed() && sender === win.webContents &&
+diff --git a/src/kodi-ui-sounds.js b/src/kodi-ui-sounds.js
+new file mode 100644
+index 0000000..8c2bd7d
+--- /dev/null
++++ b/src/kodi-ui-sounds.js
+@@ -0,0 +1,95 @@
++// Original Kodi UI WAV files: resource.uisounds.kodi (not synthesized sounds).
++// Uses an existing Kodi install if available, otherwise caches the official
++// Kodi WAV files under VacuumTube's current (including portable) userData.
++'use strict'
++const fs = require('fs')
++const path = require('path')
++const https = require('https')
++
++const NAMES = Object.freeze(['cursor.wav', 'click.wav', 'back.wav'])
++const SOURCE = 'https://raw.githubusercontent.com/xbmc/xbmc/master/addons/resource.uisounds.kodi/resources/'
++const MAX_WAV_BYTES = 512 * 1024
++
++function isWav(data) {
++    return Buffer.isBuffer(data) && data.length > 44 && data.length <= MAX_WAV_BYTES &&
++        data.toString('ascii', 0, 4) === 'RIFF' && data.toString('ascii', 8, 12) === 'WAVE'
++}
++
++function localPaths(filename) {
++    const folders = [
++        process.env.ProgramFiles && path.join(process.env.ProgramFiles, 'Kodi', 'addons', 'resource.uisounds.kodi', 'resources'),
++        process.env['ProgramFiles(x86)'] && path.join(process.env['ProgramFiles(x86)'], 'Kodi', 'addons', 'resource.uisounds.kodi', 'resources'),
++        '/usr/share/kodi/addons/resource.uisounds.kodi/resources',
++        '/usr/local/share/kodi/addons/resource.uisounds.kodi/resources'
++    ]
++    return folders.filter(Boolean).map(dir => path.join(dir, filename))
++}
++
++function readWav(file) {
++    try {
++        const bytes = fs.readFileSync(file)
++        return isWav(bytes) ? bytes : null
++    } catch (_) { return null }
++}
++
++function fetchWav(name) {
++    if (!NAMES.includes(name)) return Promise.resolve(null)
++    return new Promise(resolve => {
++        const request = https.get(SOURCE + name, { timeout: 7500 }, response => {
++            if (response.statusCode !== 200) { response.resume(); resolve(null); return }
++            const chunks = []
++            let size = 0
++            response.on('data', chunk => {
++                size += chunk.length
++                if (size > MAX_WAV_BYTES) {
++                    response.destroy()
++                    resolve(null)
++                } else chunks.push(chunk)
++            })
++            response.on('end', () => {
++                const bytes = Buffer.concat(chunks)
++                resolve(isWav(bytes) ? bytes : null)
++            })
++            response.on('error', () => resolve(null))
++        })
++        request.on('timeout', () => request.destroy())
++        request.on('error', () => resolve(null))
++    })
++}
++
++function createService(userData) {
++    const cache = path.join(userData, 'kodi-ui-sounds')
++    let inFlight = null
++    async function load() {
++        const pairs = await Promise.all(NAMES.map(async name => {
++            for (const file of [...localPaths(name), path.join(cache, name)]) {
++                const bytes = readWav(file)
++                if (bytes) return [name.slice(0, -4), new Uint8Array(bytes)]
++            }
++            const bytes = await fetchWav(name)
++            if (!bytes) return [name.slice(0, -4), null]
++            try {
++                fs.mkdirSync(cache, { recursive: true })
++                fs.writeFileSync(path.join(cache, name), bytes)
++            } catch (_) { /* sound works in-memory if cache is unwritable */ }
++            return [name.slice(0, -4), new Uint8Array(bytes)]
++        }))
++        return Object.fromEntries(pairs)
++    }
++    return {
++        load: () => {
++            if (!inFlight) inFlight = load().finally(() => { inFlight = null })
++            return inFlight
++        }
++    }
++}
++
++function setup({ipcMain, userData, allowed}) {
++    const service = createService(userData)
++    ipcMain.handle('vt-kodi-ui-sounds-get', event => {
++        if (!allowed(event.sender)) return null
++        return service.load()
++    })
++}
++
++module.exports = { setup, createService, isWav, NAMES }
+diff --git a/src/preload/modules/kodi-ui-sounds.js b/src/preload/modules/kodi-ui-sounds.js
+new file mode 100644
+index 0000000..db6ad43
+--- /dev/null
++++ b/src/preload/modules/kodi-ui-sounds.js
+@@ -0,0 +1,138 @@
++// Built-in Kodi UI sounds: directional cursor, Select click, and Back.
++// No userscript, diagnostic output, remote console or playback interception.
++'use strict'
++const { ipcRenderer } = require('electron')
++const config = require('../config')
++
++const CODES = Object.freeze({
++    8:'back', 27:'back', 13:'select',
++    37:'navigation', 38:'navigation', 39:'navigation', 40:'navigation',
++    32768:'select', 32769:'back',
++    32780:'navigation', 32781:'navigation', 32782:'navigation', 32783:'navigation',
++    32785:'navigation', 32786:'navigation', 32787:'navigation', 32788:'navigation'
++})
++const KEY_NAMES = Object.freeze({
++    ArrowUp:'navigation', ArrowDown:'navigation', ArrowLeft:'navigation', ArrowRight:'navigation',
++    Enter:'select', ' ':'select', Escape:'back', Backspace:'back'
++})
++
++function eventSound(event) {
++    if (event.ctrlKey || event.metaKey || event.altKey) return null
++    if (event.key && Object.prototype.hasOwnProperty.call(KEY_NAMES, event.key)) {
++        return KEY_NAMES[event.key]
++    }
++    return CODES[event.keyCode] || null
++}
++
++function inputIdentifier(event) {
++    return event.key && KEY_NAMES[event.key] ? event.key : `keycode:${event.keyCode}`
++}
++
++function shouldPlay(sound, settings) {
++    const key = { navigation:'kodi_ui_sounds_navigation', select:'kodi_ui_sounds_select', back:'kodi_ui_sounds_back' }[sound]
++    return !!(key && settings[key] && Number(settings.kodi_ui_sounds_volume) > 0)
++}
++
++// UI sounds are for browsing only, not player controls. A watch route
++// remains a watch route when playback is paused or before media has loaded.
++// When a primary YouTube player is playing outside that route (for example,
++// a cast handoff), keep its controls silent as well. Ignore browsing previews.
++function isPlaybackActive(doc, win) {
++    const hash = String(win?.location?.hash || '')
++    if (/^#\/watch(?:[/?]|$)/.test(hash)) return true
++    // Only fall back to the page marker when no routed page is known.
++    if (!hash.startsWith('#/') && doc?.body?.classList?.contains('WEB_PAGE_TYPE_WATCH')) return true
++    const video = doc?.querySelector?.('#movie_player video.html5-main-video, #player-container video.html5-main-video')
++    return !!(video && !video.ended && !video.paused)
++}
++
++function install({doc = document, win = window, send = ipcRenderer.invoke.bind(ipcRenderer)} = {}) {
++    const bytes = Object.create(null)
++    const decoded = Object.create(null)
++    const pending = Object.create(null)
++    const pressed = new Set()
++    let ctx = null
++    let disposed = false
++
++    // The trusted main process loads Kodi WAVs from disk, or fetches official
++    // originals once and caches them. No script or markup is fetched/executed.
++    Promise.resolve(send('vt-kodi-ui-sounds-get')).then(assets => {
++        if (disposed || !assets) return
++        for (const sound of ['cursor','click','back']) {
++            if (assets[sound]) bytes[sound] = Uint8Array.from(assets[sound])
++        }
++    }).catch(() => {})
++
++    function audioContext() {
++        if (!ctx) {
++            const Context = win.AudioContext || win.webkitAudioContext
++            if (!Context) return null
++            ctx = new Context()
++        }
++        if (ctx.state === 'suspended') ctx.resume().catch(() => {})
++        return ctx
++    }
++
++    function startBuffer(buffer, settings) {
++        const audio = audioContext()
++        if (!audio || disposed || isPlaybackActive(doc, win)) return
++        const source = audio.createBufferSource()
++        const gain = audio.createGain()
++        source.buffer = buffer
++        gain.gain.value = Math.min(1, Math.max(0, Number(settings.kodi_ui_sounds_volume) / 100))
++        source.connect(gain)
++        gain.connect(audio.destination)
++        source.onended = () => { source.disconnect(); gain.disconnect() }
++        source.start(0)
++    }
++
++    function play(sound, settings = config.get()) {
++        if (disposed || !shouldPlay(sound, settings) || isPlaybackActive(doc, win)) return
++        const file = {navigation:'cursor',select:'click',back:'back'}[sound]
++        if (!file) return
++        if (decoded[file]) { startBuffer(decoded[file], settings); return }
++        if (!bytes[file]) return
++        const audio = audioContext()
++        if (!audio) return
++        if (!pending[file]) {
++            const raw = bytes[file]
++            pending[file] = audio.decodeAudioData(raw.slice().buffer)
++                .then(buffer => { decoded[file] = buffer; return buffer })
++                .catch(() => null)
++        }
++        // First key still sounds once decode completes. Later keys use the decoded buffer.
++        pending[file].then(buffer => { if (buffer) startBuffer(buffer, settings) })
++    }
++
++    function down(event) {
++        const sound = eventSound(event)
++        if (!sound) return
++        const target = event.target
++        if (target?.closest?.('input,textarea,select,[contenteditable="true"]')) return
++        const id = inputIdentifier(event)
++        if (event.repeat || pressed.has(id)) return // no audio spam on held remote keys
++        pressed.add(id)
++        play(sound)
++    }
++    function up(event) { pressed.delete(inputIdentifier(event)) }
++    function reset() { pressed.clear() }
++    doc.addEventListener('keydown', down, true)
++    doc.addEventListener('keyup', up, true)
++    win.addEventListener('blur', reset)
++    return {
++        dispose() {
++            disposed = true
++            doc.removeEventListener('keydown', down, true)
++            doc.removeEventListener('keyup', up, true)
++            win.removeEventListener('blur', reset)
++            ctx?.close?.().catch(() => {})
++        },
++        play
++    }
++}
++
++module.exports = () => install()
++module.exports.install = install
++module.exports.eventSound = eventSound
++module.exports.shouldPlay = shouldPlay
++module.exports.isPlaybackActive = isPlaybackActive
+diff --git a/src/preload/modules/settings/pages/index.js b/src/preload/modules/settings/pages/index.js
+index dddc2a8..4e418c2 100644
+--- a/src/preload/modules/settings/pages/index.js
++++ b/src/preload/modules/settings/pages/index.js
+@@ -15,6 +15,7 @@ const pages = [
+     require('./guide-tabs'),
+     require('./custom-startup'),
+     require('./subtitle-translation'),
++    require('./kodi-ui-sounds'),
+     require('./userstyles'),
+     require('./userscripts'),
+     require('./features'),
+diff --git a/src/preload/modules/settings/pages/kodi-ui-sounds.js b/src/preload/modules/settings/pages/kodi-ui-sounds.js
+new file mode 100644
+index 0000000..235cafd
+--- /dev/null
++++ b/src/preload/modules/settings/pages/kodi-ui-sounds.js
+@@ -0,0 +1,18 @@
++// Kodi UI sounds controls (Settings > Controls & Tools).
++'use strict'
++const configManager = require('../../../config')
++const volume = () => Math.max(0, Math.min(100, Number(configManager.get().kodi_ui_sounds_volume) || 0))
++const adjust = (delta) => configManager.set({ kodi_ui_sounds_volume: Math.max(0, Math.min(100, volume() + delta)) })
++
++module.exports = {
++    id: 'kodi_ui_sounds',
++    title: (locale) => locale.kodi_ui_sounds.title,
++    description: (locale) => locale.kodi_ui_sounds.description,
++    rows: (settings, locale) => [
++        { type: 'toggle', key: 'kodi_ui_sounds_navigation', title: locale.kodi_ui_sounds.navigation_title, description: locale.kodi_ui_sounds.navigation_description },
++        { type: 'toggle', key: 'kodi_ui_sounds_select', title: locale.kodi_ui_sounds.select_title, description: locale.kodi_ui_sounds.select_description },
++        { type: 'toggle', key: 'kodi_ui_sounds_back', title: locale.kodi_ui_sounds.back_title, description: locale.kodi_ui_sounds.back_description },
++        { type: 'button', title: locale.kodi_ui_sounds.volume_down, description: locale.kodi_ui_sounds.volume_current.replace('{0}', volume()), run: () => adjust(-5) },
++        { type: 'button', title: locale.kodi_ui_sounds.volume_up, description: locale.kodi_ui_sounds.volume_current.replace('{0}', volume()), run: () => adjust(5) }
++    ]
++}
+diff --git a/src/preload/modules/settings/schema.js b/src/preload/modules/settings/schema.js
+index 87e5ce6..d56bab1 100644
+--- a/src/preload/modules/settings/schema.js
++++ b/src/preload/modules/settings/schema.js
+@@ -148,7 +148,8 @@ module.exports = (locale) => [
+                 id: 'input',
+                 rows: [
+                     { type: 'toggle', key: 'controller_support' },
+-                    { type: 'toggle', key: 'touch_overlay' }
++                    { type: 'toggle', key: 'touch_overlay' },
++                    { type: 'link', page: 'kodi_ui_sounds', title: locale.kodi_ui_sounds.title, summary: (config) => ratio(locale, [config.kodi_ui_sounds_navigation, config.kodi_ui_sounds_select, config.kodi_ui_sounds_back].filter(Boolean).length, 3) }
+                 ]
+             },
+             {
+-- 
+2.43.0
+

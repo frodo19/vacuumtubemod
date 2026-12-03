@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026-present Team LibreELEC (https://libreelec.tv)
 
+import hashlib
+import json
 import os
 import shutil
 import subprocess
 import tarfile
 import tempfile
 import urllib.request
+import xml.etree.ElementTree as ET
 
 import externalhelper.utils as eh
 import xbmc
@@ -336,6 +339,104 @@ def ensure_flatpak_app() -> bool:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+def _sha256(path: str) -> str | None:
+    try:
+        h = hashlib.sha256()
+        with open(path, 'rb') as f:
+            for chunk in iter(lambda: f.read(1 << 20), b''):
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return None
+
+
+UI_SOUNDS_DIR = os.path.join(USER_DATA_DIR, 'kodi-ui-sounds')
+# Kodi sounds.xml action -> the three sounds VacuumTube plays (cursor, click, back)
+_UI_SOUND_ACTIONS = (
+    ('cursor.wav', ('left', 'right', 'up', 'down')),
+    ('click.wav', ('select',)),
+    ('back.wav', ('previousmenu', 'parentdir', 'back')),
+)
+
+
+def _active_sound_dir() -> tuple[str, str] | None:
+    """Return (name, directory holding sounds.xml) of the sound pack that Kodi uses, if any."""
+    try:
+        reply = json.loads(
+            xbmc.executeJSONRPC(
+                json.dumps(
+                    {
+                        'jsonrpc': '2.0',
+                        'id': 1,
+                        'method': 'Settings.GetSettingValue',
+                        'params': {'setting': 'lookandfeel.soundskin'},
+                    }
+                )
+            )
+        )
+        value = str(reply.get('result', {}).get('value') or '')
+    except Exception as exc:
+        log(f'Cannot read the Kodi sound pack setting: {exc}', xbmc.LOGWARNING)
+        return None
+    if not value or value.upper() == 'OFF':
+        return None
+    try:
+        if value.upper() == 'SKINDEFAULT':
+            skin = xbmc.getSkinDir()
+            return skin, os.path.join(xbmcaddon.Addon(skin).getAddonInfo('path'), 'sounds')
+        return value, os.path.join(xbmcaddon.Addon(value).getAddonInfo('path'), 'resources')
+    except Exception as exc:
+        log(f'Kodi sound pack {value} is not available: {exc}', xbmc.LOGWARNING)
+        return None
+
+
+def resolve_ui_sounds(sound_dir: str) -> dict[str, str]:
+    """Map cursor.wav / click.wav / back.wav to the pack's files, following its sounds.xml."""
+    found: dict[str, str] = {}
+    try:
+        root = ET.parse(os.path.join(sound_dir, 'sounds.xml')).getroot()
+    except (OSError, ET.ParseError):
+        root = None
+    files: dict[str, str] = {}
+    if root is not None:
+        for action in root.iter('action'):
+            # real packs use <name>left</name><file>x.wav</file> children; accept name="..." as well
+            name_el = action.find('name')
+            name = ((name_el.text if name_el is not None else action.get('name')) or '').strip().lower()
+            file_el = action.find('file')
+            if name and file_el is not None and (file_el.text or '').strip() and name not in files:
+                files[name] = file_el.text.strip()
+    for target, actions in _UI_SOUND_ACTIONS:
+        source = next((files[a] for a in actions if a in files), None)
+        if source:
+            path = os.path.normpath(os.path.join(sound_dir, source))
+            # stay inside the pack folder
+            if path.startswith(os.path.normpath(sound_dir) + os.sep) and path.lower().endswith('.wav') and os.path.isfile(path):
+                found[target] = path
+    return found
+
+
+def sync_ui_sounds() -> None:
+    """Hand the sound pack that Kodi uses to the sandboxed app (it cannot see Kodi's own folders)."""
+    active = _active_sound_dir()
+    if not active:
+        return
+    name, sound_dir = active
+    found = resolve_ui_sounds(sound_dir)
+    if not found:
+        log(f'Sound pack {name} has no usable cursor/click/back WAV files; keeping the default Kodi sounds')
+        return
+    try:
+        os.makedirs(UI_SOUNDS_DIR, exist_ok=True)
+        for target, source in found.items():
+            if _sha256(source) != _sha256(os.path.join(UI_SOUNDS_DIR, target)):
+                shutil.copyfile(source, os.path.join(UI_SOUNDS_DIR, target) + '.tmp')
+                os.replace(os.path.join(UI_SOUNDS_DIR, target) + '.tmp', os.path.join(UI_SOUNDS_DIR, target))
+        log(f'Using Kodi sound pack {name}: {", ".join(sorted(found))}')
+    except OSError as exc:
+        log(f'Could not copy the Kodi sound pack: {exc}', xbmc.LOGWARNING)
+
+
 def main() -> None:
     os.makedirs(USER_DATA_DIR, exist_ok=True)
     settings = ADDON.getSettings()
@@ -356,6 +457,8 @@ def main() -> None:
     if force or not os.path.isfile(APP_ASAR_PATH) or app_outdated:
         if not install_app_asar():
             return
+
+    sync_ui_sounds()
 
     if force:
         settings.setBool('force_reinstall', False)

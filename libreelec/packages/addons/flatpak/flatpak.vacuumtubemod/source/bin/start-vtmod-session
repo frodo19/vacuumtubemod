@@ -58,6 +58,7 @@ chmod 0700 "${XDG_RUNTIME_DIR}"
 
 RUNTIME_TMP_DIR="${XDG_RUNTIME_DIR}/vtmod-session"
 mkdir -p "${RUNTIME_TMP_DIR}"
+mkdir -p /storage/screenshots 2>/dev/null || true
 chmod 0700 "${RUNTIME_TMP_DIR}"
 
 if [ ! -f "/storage/.config/hypr/hyprland.conf" ] && [ -f "${HYPR_DIR}/config/hyprland.conf" ]; then
@@ -75,7 +76,7 @@ export KODI_DISPLAY_CONFIG="default"
 "${VTMOD_ADDON_DIR}/bin/hdr-watcher.py" &
 HDR_WATCHER_PID=\$!
 "${EH_DIR}/bin/wayland-session-helper" \\
-  "${FP_DIR}/bin/flatpak-run-wrapper" --system --filesystem="${DATA_DIR}" "${APP_ID}" \\
+  "${FP_DIR}/bin/flatpak-run-wrapper" --system --filesystem="${DATA_DIR}" --filesystem=/storage/screenshots "${APP_ID}" \\
   --no-sandbox --try-supported-channel-layouts --disable-features=AudioServiceOutOfProcess \\
   --user-data-dir="${USER_DATA_DIR}" --ozone-platform=wayland
 kill -TERM "\${HDR_WATCHER_PID}" 2>/dev/null || true

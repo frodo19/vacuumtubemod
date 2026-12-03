@@ -1,0 +1,441 @@
+From 20b4daef2d204eb0713061848fbab2a3275924ad Mon Sep 17 00:00:00 2001
+From: frodo19 <frodo19@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 19:04:12 +0100
+Subject: [PATCH] feat: page-style subtitles (2-4 lines, whole pages, no
+ scrolling)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01XzSGBTQbinVTAML3ziiS89
+---
+ locale/en.json                                |   6 +-
+ locale/hu.json                                |   6 +-
+ src/config.js                                 |   1 +
+ .../settings/pages/subtitle-translation.js    |   4 +
+ src/preload/modules/subtitle-pages.js         | 140 ++++++++++++++++++
+ src/preload/modules/subtitle-style.js         |  30 ++--
+ src/preload/util/controls-bar.js              |  16 ++
+ src/preload/util/subtitle-pages-core.js       |  60 ++++++++
+ test/subtitle-pages-core.test.js              |  56 +++++++
+ 9 files changed, 302 insertions(+), 17 deletions(-)
+ create mode 100644 src/preload/modules/subtitle-pages.js
+ create mode 100644 src/preload/util/controls-bar.js
+ create mode 100644 src/preload/util/subtitle-pages-core.js
+ create mode 100644 test/subtitle-pages-core.test.js
+
+diff --git a/locale/en.json b/locale/en.json
+index 7071c97..b9b6a1b 100644
+--- a/locale/en.json
++++ b/locale/en.json
+@@ -447,7 +447,11 @@
+             "top_right": "Top right",
+             "outline_title": "Subtitle outline",
+             "outline_description": "Draws a black outline around the native captions. The value is the thickness as a percentage of the text size. Takes effect immediately.",
+-            "outline_off": "Off (YouTube style)"
++            "outline_off": "Off (YouTube style)",
++            "pages_title": "Subtitle display",
++            "pages_description": "Auto-generated captions normally scroll upward line by line. In page mode the lines fill a page from top to bottom and the whole page is replaced when it is full.",
++            "pages_off": "Scrolling (YouTube style)",
++            "pages_lines": "Pages of {value} lines"
+         },
+         "ui_scale": {
+             "title": "Settings window size",
+diff --git a/locale/hu.json b/locale/hu.json
+index 7e6ebd8..3e8b7ef 100644
+--- a/locale/hu.json
++++ b/locale/hu.json
+@@ -432,7 +432,11 @@
+             "top_right": "Jobb felső sarok",
+             "outline_title": "Felirat körvonala",
+             "outline_description": "Fekete körvonalat rajzol a natív feliratok köré. Az érték a vastagság a betűméret százalékában. Azonnal érvénybe lép.",
+-            "outline_off": "Ki (YouTube stílus)"
++            "outline_off": "Ki (YouTube stílus)",
++            "pages_title": "Felirat megjelenítése",
++            "pages_description": "Az automatikus feliratok alapból soronként görögnek felfelé. Oldalas módban a sorok fentről lefelé töltik meg az oldalt, és ha megtelt, az egész oldal egyszerre cserélődik.",
++            "pages_off": "Görgetve (YouTube módon)",
++            "pages_lines": "{value} soros oldalak"
+         },
+         "ui_scale": {
+             "title": "Beállítóablak mérete",
+diff --git a/src/config.js b/src/config.js
+index a08288d..eff5184 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -54,6 +54,7 @@ const defaults = { //mess
+     subtitle_arial_bold: false, //render native captions in Arial Bold (falls back to Liberation Sans)
+     player_extra_buttons: true, //Quality and Stats for nerds shortcut buttons next to CC/Settings in the player
+     subtitle_center: false, //centre native captions horizontally on the video
++    subtitle_pages: 0, //page-style roll-up captions: 0 = YouTube scrolling, 2-4 = lines per page
+     subtitle_remember_translation: false, //reuse the auto-translation language last picked in the caption menu
+     subtitle_translate_lang: '', //set automatically by subtitle-remember-translation
+     settings_ui_scale: 0, //VacuumTube settings window size in percent (0 = automatic, follows screen width)
+diff --git a/src/preload/modules/settings/pages/subtitle-translation.js b/src/preload/modules/settings/pages/subtitle-translation.js
+index 34e72f3..2b3ee42 100644
+--- a/src/preload/modules/settings/pages/subtitle-translation.js
++++ b/src/preload/modules/settings/pages/subtitle-translation.js
+@@ -17,6 +17,10 @@ module.exports={
+         {type:'toggle',key:'subtitle_center',
+             title:locale.subtitle_translation.center_title,
+             description:locale.subtitle_translation.center_description},
++        {type:'choice',key:'subtitle_pages',options:[0,2,3,4],
++            format:v=>v===0?locale.subtitle_translation.pages_off:locale.subtitle_translation.pages_lines.replace('{value}',v),
++            title:locale.subtitle_translation.pages_title,
++            description:locale.subtitle_translation.pages_description},
+         {type:'choice',key:'subtitle_outline',options:[0,5,10,15,20,25,30],
+             format:v=>v===0?locale.subtitle_translation.outline_off:v+'%',
+             title:locale.subtitle_translation.outline_title,
+diff --git a/src/preload/modules/subtitle-pages.js b/src/preload/modules/subtitle-pages.js
+new file mode 100644
+index 0000000..49c2aab
+--- /dev/null
++++ b/src/preload/modules/subtitle-pages.js
+@@ -0,0 +1,140 @@
++// Page-style captions. The timed caption data that the player itself requests (timedtext) is read as json3 and
++// turned into pages of 2-4 lines. A whole page appears when its first word is spoken and disappears when its
++// last word is done, then the next page follows - nothing scrolls. YouTube's own caption window is only hidden.
++// Text style comes from YouTube's own caption segment, so the other subtitle settings (font, outline, offset,
++// centering) keep working; a page is a few `.ytp-caption-segment` lines inside the caption layer.
++'use strict'
++const configManager = require('../config')
++const xhrModifiers = require('../util/xhrModifiers')
++const core = require('../util/subtitle-pages-core')
++const controlsBar = require('../util/controls-bar')
++
++const STYLE_ID = 'vt-subtitle-pages-style'
++const BOX_ID = 'vt-subtitle-pages-box'
++const CSS = `.caption-window { visibility: hidden !important; }
++#${BOX_ID} { position: absolute; left: 5%; width: 90%; bottom: 5%; pointer-events: none; display: flex; flex-direction: column; }
++#${BOX_ID} > div { display: block !important; width: fit-content; max-width: none; white-space: nowrap !important; }`
++
++const videoId = () => (/[?&]v=([^&]+)/.exec(location.hash) || [])[1] || ''
++
++module.exports = function installSubtitlePages() {
++    let cues = null // { vid, words }
++    let lastUrl = ''
++    let segStyle = null // inline style and font size of the last native caption segment
++    let lastNative = 0
++    let pages = null
++    let pagesKey = ''
++    let shownKey = ''
++    let box = null
++    let lift = 0 // layer units the page is raised while the player controls are on screen
++
++    const load = (url) => {
++        try {
++            const u = new URL(url, location.origin)
++            u.searchParams.set('fmt', 'json3')
++            const href = u.toString()
++            if (href === lastUrl) return
++            lastUrl = href
++            const vid = u.searchParams.get('v') || videoId()
++            fetch(href, { credentials: 'include' })
++                .then((r) => r.json())
++                .then((json) => {
++                    const words = core.parseJson3(json)
++                    if (href === lastUrl && words.length) { cues = { vid, words }; pagesKey = '' }
++                })
++                .catch(() => { if (href === lastUrl) lastUrl = '' })
++        } catch {}
++    }
++
++    xhrModifiers.addRequestModifier((url, body) => {
++        try { if (Number(configManager.get().subtitle_pages) >= 2 && /timedtext/.test(String(url))) load(String(url)) } catch {}
++        return body
++    })
++
++    const clean = () => {
++        document.getElementById(STYLE_ID)?.remove()
++        document.getElementById(BOX_ID)?.remove()
++        box = null
++        shownKey = ''
++    }
++
++    // While the player controls are shown the page sits above their progress bar, afterwards it drops back
++    const updateLift = (layer) => {
++        if (!box || box.parentElement !== layer) return
++        let target = 0
++        const bar = controlsBar()
++        const lr = layer.getBoundingClientRect()
++        const scale = layer.offsetHeight ? lr.height / layer.offsetHeight : 1
++        if (bar && scale > 0) {
++            const natural = box.getBoundingClientRect().bottom + lift * scale
++            const wanted = bar.getBoundingClientRect().top - lr.height * 0.03
++            target = Math.max(0, Math.round((natural - wanted) / scale))
++        }
++        if (Math.abs(target - lift) > 1 || (target === 0 && lift !== 0)) {
++            lift = target
++            box.style.bottom = lift ? `calc(5% + ${lift}px)` : ''
++        }
++    }
++
++    const tick = () => {
++        const size = Number(configManager.get().subtitle_pages) || 0
++        if (size < 2 || !/^#\/watch/.test(location.hash)) {
++            if (document.getElementById(STYLE_ID) || document.getElementById(BOX_ID)) clean()
++            return
++        }
++        const now = Date.now()
++        // remember the look of YouTube's own captions (also while they are hidden)
++        const seg = document.querySelector('.caption-window .ytp-caption-segment')
++        if (seg) {
++            lastNative = now
++            segStyle = { css: seg.getAttribute('style') || '', size: parseFloat(getComputedStyle(seg).fontSize) || 0 }
++        }
++        const layer = document.getElementById('ytp-caption-window-container')
++        const video = document.querySelector('video')
++        const armed = !!(cues && cues.vid === videoId() && segStyle && segStyle.size && layer && video)
++        // YouTube's own window is only hidden once pages can take over
++        const styleEl = document.getElementById(STYLE_ID)
++        if (armed && !styleEl) {
++            const style = document.createElement('style')
++            style.id = STYLE_ID
++            style.textContent = CSS
++            ;(document.head || document.documentElement).appendChild(style)
++        } else if (!armed && styleEl) styleEl.remove()
++        if (!armed) { document.getElementById(BOX_ID)?.remove(); box = null; shownKey = ''; return }
++
++        // captions switched off in the player: YouTube then has no caption window for a while
++        const captionsOn = now - lastNative < 4000
++        const cpl = Math.max(12, Math.floor((layer.offsetWidth * 0.9) / (segStyle.size * 0.55)))
++        const key = `${cpl}/${size}`
++        if (pagesKey !== key || !pages) { pages = core.buildPages(cues.words, cpl, size); pagesKey = key }
++        const page = captionsOn ? core.pageAt(pages, video.currentTime * 1000) : null
++        const center = !!configManager.get().subtitle_center
++        const showKey = page ? `${page.start}|${size}|${center}|${segStyle.css}` : ''
++        if (showKey === shownKey) { updateLift(layer); return }
++        shownKey = showKey
++        // no page on screen: leave no element above the video (an extra layer can make HDR video darker)
++        if (!page) { box?.remove(); box = null; return }
++        if (!box || box.parentElement !== layer) {
++            box?.remove()
++            box = document.createElement('div')
++            box.id = BOX_ID
++            layer.appendChild(box)
++        }
++        box.textContent = ''
++        box.style.alignItems = center ? 'center' : 'flex-start'
++        for (const text of page.lines) {
++            const d = document.createElement('div')
++            d.className = 'ytp-caption-segment'
++            d.style.cssText = segStyle.css
++            d.textContent = text
++            box.appendChild(d)
++        }
++        lift = 0
++        box.style.bottom = ''
++        updateLift(layer)
++    }
++
++    const start = () => setInterval(() => { try { tick() } catch (err) { console.error('[VT pages]', err) } }, 100)
++    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true })
++    else start()
++}
+diff --git a/src/preload/modules/subtitle-style.js b/src/preload/modules/subtitle-style.js
+index 75fd71f..cd2432a 100644
+--- a/src/preload/modules/subtitle-style.js
++++ b/src/preload/modules/subtitle-style.js
+@@ -53,19 +53,8 @@ function findBlocks(doc) {
+     return blocks
+ }
+ 
+-const controlsVisible = () => {
+-    try {
+-        let el = document.querySelector('ytlr-watch-default yt-focus-container[idomkey="controls"] ytlr-progress-bar')
+-        if (!el) return false
+-        const r = el.getBoundingClientRect()
+-        if (r.width <= 0 || r.bottom <= 0 || r.top >= innerHeight) return false
+-        for (let i = 0; el && i < 14 && el !== document.body; i++, el = el.parentElement) {
+-            const cs = getComputedStyle(el)
+-            if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.2) return false
+-        }
+-        return true
+-    } catch { return false }
+-}
++const controlsBar = require('../util/controls-bar')
++const controlsVisible = () => !!controlsBar()
+ 
+ module.exports = function installSubtitleStyle() {
+     let marked = new Set()
+@@ -85,7 +74,10 @@ module.exports = function installSubtitleStyle() {
+ 
+         const barOff = Number(cfg.player_bar_offset) || 0
+         // while the player bar is on screen, captions move down together with it
+-        const offset = (Number(cfg.subtitle_offset) || 0) + (barOff > 0 && controlsVisible() ? barOff : 0)
++        const barShift = barOff > 0 && controlsVisible() ? barOff : 0
++        const offset = (Number(cfg.subtitle_offset) || 0) + barShift
++        // page-style subtitles are not pushed up by YouTube when the bar appears, so they skip that compensation
++        const pageBox = document.getElementById('vt-subtitle-pages-box')
+         const center = !!cfg.subtitle_center
+         const wanted = (offset > 0 || center || barOff > 0) ? findBlocks(document) : new Set()
+         for (const old of marked) {
+@@ -109,9 +101,17 @@ module.exports = function installSubtitleStyle() {
+             }
+             block.__vtDx = dx
+             block.style.setProperty('transition', 'translate .2s ease-out', 'important')
+-            if (offset > 0 || dx) block.style.setProperty('translate', `${dx}px ${offset}px`, 'important')
++            const off = block === pageBox ? offset - barShift : offset
++            if (off > 0 || dx) block.style.setProperty('translate', `${dx}px ${off}px`, 'important')
+             else block.style.removeProperty('translate')
+         }
++        // the page box sits inside a shifted caption layer: undo the bar part of the shift for it
++        if (pageBox && !wanted.has(pageBox)) {
++            if (barShift && [...wanted].some((b) => b.contains(pageBox))) {
++                pageBox.style.setProperty('transition', 'translate .2s ease-out', 'important')
++                pageBox.style.setProperty('translate', `0px ${-barShift}px`, 'important')
++            } else pageBox.style.removeProperty('translate')
++        }
+         marked = wanted
+     }
+     const start = () => {
+diff --git a/src/preload/util/controls-bar.js b/src/preload/util/controls-bar.js
+new file mode 100644
+index 0000000..03df488
+--- /dev/null
++++ b/src/preload/util/controls-bar.js
+@@ -0,0 +1,16 @@
++// The progress bar of the player controls, or null while the controls are not on screen.
++'use strict'
++module.exports = function controlsBar() {
++    try {
++        let el = document.querySelector('ytlr-watch-default yt-focus-container[idomkey="controls"] ytlr-progress-bar')
++        if (!el) return null
++        const bar = el
++        const r = el.getBoundingClientRect()
++        if (r.width <= 0 || r.bottom <= 0 || r.top >= innerHeight) return null
++        for (let i = 0; el && i < 14 && el !== document.body; i++, el = el.parentElement) {
++            const cs = getComputedStyle(el)
++            if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.2) return null
++        }
++        return bar
++    } catch { return null }
++}
+diff --git a/src/preload/util/subtitle-pages-core.js b/src/preload/util/subtitle-pages-core.js
+new file mode 100644
+index 0000000..c4b43ca
+--- /dev/null
++++ b/src/preload/util/subtitle-pages-core.js
+@@ -0,0 +1,60 @@
++// Pure logic for page-style captions (no DOM access, unit tested).
++// The timed caption data (json3) is turned into whole pages of N lines. A page appears completely when its
++// first word is spoken and disappears when its last word is done, then the next page follows - nothing scrolls.
++'use strict'
++
++// json3 -> words [{ t, e, s }] (start ms, end ms of the event, text), in spoken order
++function parseJson3(json) {
++    const words = []
++    for (const ev of Array.isArray(json?.events) ? json.events : []) {
++        if (!Array.isArray(ev.segs)) continue
++        const base = Number(ev.tStartMs) || 0
++        const end = base + (Number(ev.dDurationMs) || 0)
++        for (const seg of ev.segs) {
++            const text = typeof seg.utf8 === 'string' ? seg.utf8 : ''
++            const t = base + (Number(seg.tOffsetMs) || 0)
++            for (const s of text.split(/\s+/)) if (s) words.push({ t, e: Math.max(end, t), s })
++        }
++    }
++    words.sort((a, b) => a.t - b.t) // Array.prototype.sort is stable
++    return words.filter((w, i) => i === 0 || w.t !== words[i - 1].t || w.s !== words[i - 1].s)
++}
++
++// words -> pages [{ start, end, lines: [string] }], times in ms
++// charsPerLine: line width in characters; size: lines per page; a pause longer than gapMs always starts a new page
++function buildPages(words, charsPerLine, size, gapMs = 3000) {
++    const pages = []
++    let lines = [], line = '', first = null, last = null, prevT = null
++    const closeLine = () => { if (line) { lines.push(line); line = '' } }
++    const closePage = () => {
++        closeLine()
++        if (lines.length) pages.push({ start: first, end: last + 1200, lines })
++        lines = []; first = null
++    }
++    for (const w of words) {
++        if (prevT !== null && w.t - prevT > gapMs) closePage()
++        if (line && line.length + 1 + w.s.length > charsPerLine) {
++            closeLine()
++            if (lines.length >= size) closePage()
++        }
++        if (first === null) first = w.t
++        line = line ? line + ' ' + w.s : w.s
++        last = w.t
++        prevT = w.t
++    }
++    closePage()
++    for (let i = 0; i < pages.length - 1; i++) pages[i].end = Math.min(pages[i].end, pages[i + 1].start)
++    return pages
++}
++
++// the page to show at time ms, or null
++function pageAt(pages, ms) {
++    let lo = 0, hi = pages.length - 1, found = -1
++    while (lo <= hi) {
++        const mid = (lo + hi) >> 1
++        if (pages[mid].start <= ms) { found = mid; lo = mid + 1 } else hi = mid - 1
++    }
++    return found >= 0 && ms < pages[found].end ? pages[found] : null
++}
++
++module.exports = { parseJson3, buildPages, pageAt }
+diff --git a/test/subtitle-pages-core.test.js b/test/subtitle-pages-core.test.js
+new file mode 100644
+index 0000000..9bb249d
+--- /dev/null
++++ b/test/subtitle-pages-core.test.js
+@@ -0,0 +1,56 @@
++const assert = require('node:assert/strict')
++const test = require('node:test')
++const { parseJson3, buildPages, pageAt } = require('../src/preload/util/subtitle-pages-core')
++
++const words = (n, step = 400, start = 0) => Array.from({ length: n }, (_, i) => ({ t: start + i * step, e: start + i * step, s: 'word' + i }))
++
++test('parseJson3 reads word times and skips newline segments', () => {
++    const w = parseJson3({ events: [
++        { tStartMs: 1000, dDurationMs: 3000, segs: [{ utf8: 'Hello' }, { utf8: ' big', tOffsetMs: 500 }, { utf8: ' world', tOffsetMs: 900 }] },
++        { tStartMs: 4000, dDurationMs: 100, aAppend: 1, segs: [{ utf8: '\n' }] },
++        { tStartMs: 5000, dDurationMs: 2000, segs: [{ utf8: 'two words' }] }
++    ] })
++    assert.deepEqual(w.map((x) => [x.s, x.t]), [['Hello', 1000], ['big', 1500], ['world', 1900], ['two', 5000], ['words', 5000]])
++})
++
++test('parseJson3 tolerates garbage', () => {
++    assert.deepEqual(parseJson3(null), [])
++    assert.deepEqual(parseJson3({ events: [{ tStartMs: 1 }, { segs: 5 }] }), [])
++})
++
++for (const size of [1, 2, 3, 4]) {
++    test(`pages of ${size} lines never exceed the size and fit the line width`, () => {
++        const pages = buildPages(words(80), 20, size)
++        assert.ok(pages.length > 1)
++        for (const p of pages) {
++            assert.ok(p.lines.length >= 1 && p.lines.length <= size)
++            for (const l of p.lines) assert.ok(l.length <= 20, l)
++        }
++    })
++}
++
++test('every word ends up on exactly one page, in order', () => {
++    const w = words(57)
++    const pages = buildPages(w, 18, 3)
++    assert.equal(pages.flatMap((p) => p.lines).join(' '), w.map((x) => x.s).join(' '))
++})
++
++test('a long pause starts a new page and a short last page shows fewer lines', () => {
++    const w = [...words(3), ...words(2, 400, 20000)]
++    const pages = buildPages(w, 40, 3)
++    assert.equal(pages.length, 2)
++    assert.equal(pages[0].lines.length, 1)
++    assert.equal(pages[1].lines.length, 1)
++})
++
++test('pageAt shows a page from its first word until its last word is done, never two at once', () => {
++    const pages = buildPages(words(40, 500), 16, 2)
++    assert.equal(pageAt(pages, -1), null)
++    for (let ms = 0; ms < 21000; ms += 50) {
++        const p = pageAt(pages, ms)
++        if (p) assert.ok(ms >= p.start && ms < p.end)
++    }
++    assert.equal(pageAt(pages, pages[0].start).lines.join(), pages[0].lines.join())
++    assert.equal(pageAt(pages, pages[pages.length - 1].end + 5), null)
++    for (let i = 0; i < pages.length - 1; i++) assert.ok(pages[i].end <= pages[i + 1].start)
++})
+-- 
+2.43.0
+
