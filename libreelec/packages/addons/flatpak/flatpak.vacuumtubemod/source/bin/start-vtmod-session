@@ -52,18 +52,33 @@ cleanup_pulse() {
   esac
 }
 
+if [ -n "${KODI_KEYBOARD_LAYOUT}" ]; then
+  export XKB_DEFAULT_LAYOUT="${KODI_KEYBOARD_LAYOUT}"
+fi
+
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 mkdir -p "${XDG_RUNTIME_DIR}"
+mkdir -p /storage/screenshots 2>/dev/null || true
 chmod 0700 "${XDG_RUNTIME_DIR}"
 
 RUNTIME_TMP_DIR="${XDG_RUNTIME_DIR}/vtmod-session"
 mkdir -p "${RUNTIME_TMP_DIR}"
-mkdir -p /storage/screenshots 2>/dev/null || true
 chmod 0700 "${RUNTIME_TMP_DIR}"
 
-if [ ! -f "/storage/.config/hypr/hyprland.conf" ] && [ -f "${HYPR_DIR}/config/hyprland.conf" ]; then
-  mkdir -p "/storage/.config/hypr"
-  cp "${HYPR_DIR}/config/hyprland.conf" "/storage/.config/hypr/hyprland.conf"
+# One-time migration: move legacy auto-copied hyprland.conf aside so users track
+# tools.hyprland defaults unless they explicitly create a user override.
+mkdir -p "${DATA_DIR}"
+if [ ! -f "${DATA_DIR}/.hypr_conf_migrated" ]; then
+  if [ -f "/storage/.config/hypr/hyprland.conf" ]; then
+    mv "/storage/.config/hypr/hyprland.conf" "/storage/.config/hypr/hyprland.bak"
+  fi
+  touch "${DATA_DIR}/.hypr_conf_migrated"
+fi
+
+if [ -f "/storage/.config/hypr/hyprland.conf" ]; then
+  HYPR_CONF="/storage/.config/hypr/hyprland.conf"
+else
+  HYPR_CONF="${HYPR_DIR}/config/hyprland.conf"
 fi
 
 SESSION_RUNNER="${RUNTIME_TMP_DIR}/session-runner.sh"
@@ -90,7 +105,7 @@ setup_pulse
 HYPRLAND_SESSION_RUNNER="${SESSION_RUNNER}" LD_LIBRARY_PATH="${HYPR_DIR}/lib.private" \
   "${HYPR_DIR}/bin/seatd-launch" -p "${HYPR_DIR}/bin/seatd" -- \
   "${HYPR_DIR}/bin/start-hyprland" --path "${HYPR_DIR}/bin/Hyprland" -- \
-  --i-am-really-stupid -c "/storage/.config/hypr/hyprland.conf"
+  --i-am-really-stupid -c "${HYPR_CONF}"
 cleanup_pulse
 
 rm -rf "${RUNTIME_TMP_DIR}"
