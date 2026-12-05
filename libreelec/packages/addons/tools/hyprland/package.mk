@@ -19,7 +19,7 @@ PKG_ADDON_NAME="Hyprland Compositor"
 PKG_ADDON_ICON_NAME="HYPRLAND"
 PKG_ADDON_ICON_SIZE="250"
 PKG_ADDON_PROJECTS="any !Generic-legacy"
-PKG_ADDON_VERSION="1.1.1"
+PKG_ADDON_VERSION="1.1.2"
 
 addon() {
   mkdir -p "${ADDON_BUILD}/${PKG_ADDON_ID}/bin"
