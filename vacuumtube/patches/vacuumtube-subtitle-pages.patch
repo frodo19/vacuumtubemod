@@ -1,22 +1,20 @@
-From 20b4daef2d204eb0713061848fbab2a3275924ad Mon Sep 17 00:00:00 2001
+From f86469ca88d2014cc2a4191ed30ebf242ef756a3 Mon Sep 17 00:00:00 2001
 From: frodo19 <frodo19@users.noreply.github.com>
-Date: Thu, 3 Dec 2026 19:04:12 +0100
+Date: Wed, 9 Dec 2026 17:52:17 +0100
 Subject: [PATCH] feat: page-style subtitles (2-4 lines, whole pages, no
  scrolling)
 
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01XzSGBTQbinVTAML3ziiS89
 ---
  locale/en.json                                |   6 +-
  locale/hu.json                                |   6 +-
  src/config.js                                 |   1 +
  .../settings/pages/subtitle-translation.js    |   4 +
- src/preload/modules/subtitle-pages.js         | 140 ++++++++++++++++++
- src/preload/modules/subtitle-style.js         |  30 ++--
+ src/preload/modules/subtitle-pages.js         | 147 +++++++++++++++++
+ src/preload/modules/subtitle-style.js         |  35 +++--
  src/preload/util/controls-bar.js              |  16 ++
- src/preload/util/subtitle-pages-core.js       |  60 ++++++++
- test/subtitle-pages-core.test.js              |  56 +++++++
- 9 files changed, 302 insertions(+), 17 deletions(-)
+ src/preload/util/subtitle-pages-core.js       | 148 ++++++++++++++++++
+ test/subtitle-pages-core.test.js              | 127 +++++++++++++++
+ 9 files changed, 472 insertions(+), 18 deletions(-)
  create mode 100644 src/preload/modules/subtitle-pages.js
  create mode 100644 src/preload/util/controls-bar.js
  create mode 100644 src/preload/util/subtitle-pages-core.js
@@ -85,10 +83,10 @@ index 34e72f3..2b3ee42 100644
              title:locale.subtitle_translation.outline_title,
 diff --git a/src/preload/modules/subtitle-pages.js b/src/preload/modules/subtitle-pages.js
 new file mode 100644
-index 0000000..49c2aab
+index 0000000..2a2bf54
 --- /dev/null
 +++ b/src/preload/modules/subtitle-pages.js
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,147 @@
 +// Page-style captions. The timed caption data that the player itself requests (timedtext) is read as json3 and
 +// turned into pages of 2-4 lines. A whole page appears when its first word is spoken and disappears when its
 +// last word is done, then the next page follows - nothing scrolls. YouTube's own caption window is only hidden.
@@ -109,7 +107,7 @@ index 0000000..49c2aab
 +const videoId = () => (/[?&]v=([^&]+)/.exec(location.hash) || [])[1] || ''
 +
 +module.exports = function installSubtitlePages() {
-+    let cues = null // { vid, words }
++    let cues = null // { vid, track, words }
 +    let lastUrl = ''
 +    let segStyle = null // inline style and font size of the last native caption segment
 +    let lastNative = 0
@@ -127,13 +125,18 @@ index 0000000..49c2aab
 +            if (href === lastUrl) return
 +            lastUrl = href
 +            const vid = u.searchParams.get('v') || videoId()
++            // one caption track = video + language + translation + kind; parts of the same track are merged
++            const track = ['lang', 'tlang', 'kind', 'name'].map((k) => u.searchParams.get(k) || '').join('|')
 +            fetch(href, { credentials: 'include' })
 +                .then((r) => r.json())
 +                .then((json) => {
 +                    const words = core.parseJson3(json)
-+                    if (href === lastUrl && words.length) { cues = { vid, words }; pagesKey = '' }
++                    if (!words.length) return
++                    const same = cues && cues.vid === vid && cues.track === track
++                    cues = { vid, track, words: same ? core.mergeWords(cues.words, words) : words }
++                    pagesKey = ''
 +                })
-+                .catch(() => { if (href === lastUrl) lastUrl = '' })
++                .catch(() => { if (href === lastUrl) lastUrl = "" })
 +        } catch {}
 +    }
 +
@@ -193,8 +196,9 @@ index 0000000..49c2aab
 +        } else if (!armed && styleEl) styleEl.remove()
 +        if (!armed) { document.getElementById(BOX_ID)?.remove(); box = null; shownKey = ''; return }
 +
-+        // captions switched off in the player: YouTube then has no caption window for a while
-+        const captionsOn = now - lastNative < 4000
++        // captions switched off in the player? The CC button says so; without it YouTube's own window is the hint
++        const ccBtn = document.querySelector('ytlr-captions-button yt-button-container')
++        const captionsOn = ccBtn && ccBtn.hasAttribute('aria-pressed') ? ccBtn.getAttribute('aria-pressed') === 'true' : now - lastNative < 12000
 +        const cpl = Math.max(12, Math.floor((layer.offsetWidth * 0.9) / (segStyle.size * 0.55)))
 +        const key = `${cpl}/${size}`
 +        if (pagesKey !== key || !pages) { pages = core.buildPages(cues.words, cpl, size); pagesKey = key }
@@ -222,6 +226,7 @@ index 0000000..49c2aab
 +        }
 +        lift = 0
 +        box.style.bottom = ''
++        window.dispatchEvent(new Event('vt-subtitle-refresh')) // style module applies offset and centring right now
 +        updateLift(layer)
 +    }
 +
@@ -230,7 +235,7 @@ index 0000000..49c2aab
 +    else start()
 +}
 diff --git a/src/preload/modules/subtitle-style.js b/src/preload/modules/subtitle-style.js
-index 75fd71f..cd2432a 100644
+index 75fd71f..0ff8657 100644
 --- a/src/preload/modules/subtitle-style.js
 +++ b/src/preload/modules/subtitle-style.js
 @@ -53,19 +53,8 @@ function findBlocks(doc) {
@@ -267,11 +272,15 @@ index 75fd71f..cd2432a 100644
          const center = !!cfg.subtitle_center
          const wanted = (offset > 0 || center || barOff > 0) ? findBlocks(document) : new Set()
          for (const old of marked) {
-@@ -109,9 +101,17 @@ module.exports = function installSubtitleStyle() {
+@@ -108,15 +100,26 @@ module.exports = function installSubtitleStyle() {
+                 dx = Math.round(vr.left + vr.width / 2 - natural)
              }
              block.__vtDx = dx
-             block.style.setProperty('transition', 'translate .2s ease-out', 'important')
+-            block.style.setProperty('transition', 'translate .2s ease-out', 'important')
 -            if (offset > 0 || dx) block.style.setProperty('translate', `${dx}px ${offset}px`, 'important')
++            // a block that gets its first shift (a new page) jumps there, later changes glide
++            const had = block.style.getPropertyValue('translate') !== ''
++            block.style.setProperty('transition', had ? 'translate .2s ease-out' : 'none', 'important')
 +            const off = block === pageBox ? offset - barShift : offset
 +            if (off > 0 || dx) block.style.setProperty('translate', `${dx}px ${off}px`, 'important')
              else block.style.removeProperty('translate')
@@ -286,6 +295,12 @@ index 75fd71f..cd2432a 100644
          marked = wanted
      }
      const start = () => {
+         apply()
+         ipcRenderer.on('config-update', () => setTimeout(apply, 0))
++        window.addEventListener('vt-subtitle-refresh', apply) // a new page box asks for its shift at once
+         setInterval(() => {
+             const c = configManager.get()
+             if (Number(c.subtitle_offset) > 0 || Number(c.player_bar_offset) > 0 || c.subtitle_center || marked.size) apply()
 diff --git a/src/preload/util/controls-bar.js b/src/preload/util/controls-bar.js
 new file mode 100644
 index 0000000..03df488
@@ -310,13 +325,13 @@ index 0000000..03df488
 +}
 diff --git a/src/preload/util/subtitle-pages-core.js b/src/preload/util/subtitle-pages-core.js
 new file mode 100644
-index 0000000..c4b43ca
+index 0000000..6f768f9
 --- /dev/null
 +++ b/src/preload/util/subtitle-pages-core.js
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,148 @@
 +// Pure logic for page-style captions (no DOM access, unit tested).
 +// The timed caption data (json3) is turned into whole pages of N lines. A page appears completely when its
-+// first word is spoken and disappears when its last word is done, then the next page follows - nothing scrolls.
++// first word is spoken (a little earlier when there is time) and stays until it can be read, then the next page follows - nothing scrolls.
 +'use strict'
 +
 +// json3 -> words [{ t, e, s }] (start ms, end ms of the event, text), in spoken order
@@ -336,30 +351,118 @@ index 0000000..c4b43ca
 +    return words.filter((w, i) => i === 0 || w.t !== words[i - 1].t || w.s !== words[i - 1].s)
 +}
 +
-+// words -> pages [{ start, end, lines: [string] }], times in ms
-+// charsPerLine: line width in characters; size: lines per page; a pause longer than gapMs always starts a new page
-+function buildPages(words, charsPerLine, size, gapMs = 3000) {
-+    const pages = []
-+    let lines = [], line = '', first = null, last = null, prevT = null
++// two lists of words (e.g. caption data that arrives in parts) -> one list in spoken order, without doubles
++function mergeWords(a, b) {
++    const all = [...a, ...b].sort((x, y) => x.t - y.t)
++    return all.filter((w, i) => i === 0 || w.t !== all[i - 1].t || w.s !== all[i - 1].s)
++}
++
++// words -> pages [{ start, end, lines }], times in ms (start: shown from, end: shown until)
++// charsPerLine: line width in characters; size: lines per page; a pause longer than gapMs always starts a new page.
++// Words that share one start time and end (a whole caption cue, as in hand-made subtitles) are kept together on one
++// page, so a cue is never cut in half and never shown before its time. Words with their own times (automatic
++// captions) fill the lines one after the other. A page comes a little before its first word (leadMs) when the
++// previous page is already done, and stays long enough to be read (about 15 characters per second, at least 1.8 s).
++function buildPages(words, charsPerLine, size, gapMs = 3000, leadMs = 100) {
++    const raw = []
++    let lines = [], line = '', first = null, last = null, lastE = 0, prevT = null
 +    const closeLine = () => { if (line) { lines.push(line); line = '' } }
 +    const closePage = () => {
 +        closeLine()
-+        if (lines.length) pages.push({ start: first, end: last + 1200, lines })
-+        lines = []; first = null
++        if (lines.length) raw.push({ first, last, lastE, lines })
++        lines = []; first = null; lastE = 0
 +    }
-+    for (const w of words) {
-+        if (prevT !== null && w.t - prevT > gapMs) closePage()
-+        if (line && line.length + 1 + w.s.length > charsPerLine) {
-+            closeLine()
-+            if (lines.length >= size) closePage()
++    const wrap = (list) => {
++        const out = []
++        let cur = ''
++        for (const word of list) {
++            if (cur && cur.length + 1 + word.length > charsPerLine) { out.push(cur); cur = word } else cur = cur ? cur + ' ' + word : word
 +        }
-+        if (first === null) first = w.t
-+        line = line ? line + ' ' + w.s : w.s
-+        last = w.t
-+        prevT = w.t
++        if (cur) out.push(cur)
++        return out
++    }
++    // consecutive words with the same start and end = one cue
++    const grouped = []
++    for (const w of words) {
++        const c = grouped[grouped.length - 1]
++        if (c && c.t === w.t && c.e === w.e) c.words.push(w.s)
++        else grouped.push({ t: w.t, e: w.e, words: [w.s] })
++    }
++    // Overlapping cues often repeat the words of the previous one (rolling or translated captions): a run of
++    // 3+ words that the cues still on screen already contain is not shown a second time.
++    const hasRun = (hay, needle) => {
++        outer: for (let i = 0; i + needle.length <= hay.length; i++) {
++            for (let j = 0; j < needle.length; j++) if (hay[i + j] !== needle[j]) continue outer
++            return true
++        }
++        return false
++    }
++    const chunks = []
++    for (const g of grouped) {
++        if (g.words.length > 1) {
++            const live = chunks.filter((x) => x.words.length > 1 && x.e > g.t).slice(-3)
++            const hay = live.flatMap((x) => x.words)
++            if (hay.length) {
++                const kept = []
++                for (let i = 0; i < g.words.length;) {
++                    let m = 0
++                    for (let len = g.words.length - i; len >= 3; len--) if (hasRun(hay, g.words.slice(i, i + len))) { m = len; break }
++                    if (m) i += m
++                    else kept.push(g.words[i++])
++                }
++                if (!kept.length) continue
++                g.words = kept
++            }
++        }
++        chunks.push(g)
++    }
++    for (const c of chunks) {
++        if (prevT !== null && c.t - prevT > gapMs) closePage()
++        if (c.words.length === 1) { // a single timed word
++            const word = c.words[0]
++            if (line && line.length + 1 + word.length > charsPerLine) {
++                closeLine()
++                if (lines.length >= size) closePage()
++            }
++            if (first === null) first = c.t
++            line = line ? line + ' ' + word : word
++            last = c.t; lastE = c.e
++        } else { // a whole cue
++            closeLine()
++            const cue = wrap(c.words)
++            if (lines.length && lines.length + cue.length > size) closePage()
++            if (cue.length <= size) {
++                if (first === null) first = c.t
++                lines.push(...cue)
++                last = c.t; lastE = c.e
++            } else { // longer than one page: pages follow each other across the length of the cue
++                const parts = Math.ceil(cue.length / size)
++                const span = c.e > c.t ? (c.e - c.t) / parts : 2500
++                const base = Math.floor(cue.length / parts), extra = cue.length % parts
++                let at = 0
++                for (let k = 0; k < parts; k++) { // evenly filled pages, no lone last word
++                    const n = base + (k < extra ? 1 : 0)
++                    lines = cue.slice(at, at + n)
++                    at += n
++                    first = last = Math.round(c.t + k * span)
++                    lastE = k === parts - 1 ? c.e : first + span
++                    closePage()
++                }
++            }
++        }
++        prevT = c.t
 +    }
 +    closePage()
-+    for (let i = 0; i < pages.length - 1; i++) pages[i].end = Math.min(pages[i].end, pages[i + 1].start)
++    const pages = []
++    for (let i = 0; i < raw.length; i++) {
++        const r = raw[i]
++        const chars = r.lines.reduce((n, l) => n + l.length + 1, 0)
++        const hold = Math.min(8000, Math.max(1800, 900 + chars * 60))
++        let end = Math.max(r.last + 1500, r.lastE > r.last ? Math.min(r.lastE, r.last + 6000) : 0, r.first + hold)
++        if (i + 1 < raw.length) end = Math.min(end, raw[i + 1].first)
++        const prevEnd = pages.length ? pages[pages.length - 1].end : -Infinity
++        pages.push({ start: Math.min(r.first, Math.max(0, r.first - leadMs, prevEnd)), end, lines: r.lines })
++    }
 +    return pages
 +}
 +
@@ -373,16 +476,16 @@ index 0000000..c4b43ca
 +    return found >= 0 && ms < pages[found].end ? pages[found] : null
 +}
 +
-+module.exports = { parseJson3, buildPages, pageAt }
++module.exports = { parseJson3, mergeWords, buildPages, pageAt }
 diff --git a/test/subtitle-pages-core.test.js b/test/subtitle-pages-core.test.js
 new file mode 100644
-index 0000000..9bb249d
+index 0000000..def9c79
 --- /dev/null
 +++ b/test/subtitle-pages-core.test.js
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,127 @@
 +const assert = require('node:assert/strict')
 +const test = require('node:test')
-+const { parseJson3, buildPages, pageAt } = require('../src/preload/util/subtitle-pages-core')
++const { parseJson3, mergeWords, buildPages, pageAt } = require('../src/preload/util/subtitle-pages-core')
 +
 +const words = (n, step = 400, start = 0) => Array.from({ length: n }, (_, i) => ({ t: start + i * step, e: start + i * step, s: 'word' + i }))
 +
@@ -435,6 +538,77 @@ index 0000000..9bb249d
 +    assert.equal(pageAt(pages, pages[0].start).lines.join(), pages[0].lines.join())
 +    assert.equal(pageAt(pages, pages[pages.length - 1].end + 5), null)
 +    for (let i = 0; i < pages.length - 1; i++) assert.ok(pages[i].end <= pages[i + 1].start)
++})
++
++test('a page comes a little before its first word and stays long enough to be read', () => {
++    const w = [{ t: 5000, e: 5000, s: 'hello' }, { t: 5300, e: 5300, s: 'there' }, { t: 12000, e: 12000, s: 'again' }]
++    const pages = buildPages(w, 40, 2, 3000)
++    assert.equal(pages.length, 2)
++    assert.equal(pages[0].start, 4900) // 100 ms lead
++    assert.ok(pages[0].end >= 5000 + 1800) // read time, even for two short words
++    assert.equal(pageAt(pages, 4950).lines[0], 'hello there')
++})
++
++test('the lead never cuts into the previous page', () => {
++    const pages = buildPages(words(40, 300), 16, 2)
++    for (let i = 0; i < pages.length - 1; i++) assert.ok(pages[i].end <= pages[i + 1].start)
++})
++
++test('mergeWords joins caption parts in spoken order and drops doubles', () => {
++    const a = [{ t: 0, e: 0, s: 'a' }, { t: 500, e: 500, s: 'b' }]
++    const b = [{ t: 500, e: 500, s: 'b' }, { t: 1000, e: 1000, s: 'c' }]
++    assert.deepEqual(mergeWords(a, b).map((w) => w.s), ['a', 'b', 'c'])
++    assert.deepEqual(mergeWords(b, a).map((w) => w.s), ['a', 'b', 'c'])
++})
++
++// hand-made subtitles: every word of a cue shares the cue's start time
++const cue = (t, e, text) => text.split(' ').map((s) => ({ t, e, s }))
++
++test('a whole cue stays on one page and is never shown before its time', () => {
++    const w = [...cue(1000, 3500, 'first cue text here'), ...cue(4000, 6500, 'second cue with more words'), ...cue(7000, 9500, 'third cue goes here too')]
++    const pages = buildPages(w, 14, 3, 3000)
++    for (const text of ['first cue text here', 'second cue with more words', 'third cue goes here too']) {
++        const holders = pages.filter((p) => text.split(' ').every((word) => p.lines.join(' ').includes(word)))
++        assert.equal(holders.length, 1, text)
++    }
++    for (const p of pages) assert.ok(p.start >= 900) // nothing before the first cue starts
++    for (const [t, text] of [[1000, 'first'], [4000, 'second'], [7000, 'third']]) {
++        const p = pageAt(pages, t + 50)
++        assert.ok(p && p.lines.join(' ').includes(text), text) // each cue is on screen when it is spoken
++    }
++})
++
++test('a cue longer than one page is spread over several pages without losing words', () => {
++    const text = Array.from({ length: 40 }, (_, i) => 'w' + i).join(' ')
++    const pages = buildPages(cue(0, 8000, text), 12, 2, 3000)
++    assert.ok(pages.length > 1)
++    assert.equal(pages.flatMap((p) => p.lines).join(' '), text)
++    for (let i = 0; i < pages.length - 1; i++) assert.ok(pages[i].end <= pages[i + 1].start)
++})
++
++test('overlapping cues that repeat the previous words do not show them twice', () => {
++    const w = [
++        ...cue(1000, 6000, 'Jord kernel hibajat hasznalva. Tehat jelenleg minden mukodik, ahogy'),
++        ...cue(3000, 8000, 'Jord kernel hibajat hasznalva. Tehat jelenleg minden mukodik, ahogy a tobbi')
++    ]
++    const pages = buildPages(w, 60, 4, 3000)
++    const text = pages.flatMap((p) => p.lines).join(' ')
++    assert.equal(text, 'Jord kernel hibajat hasznalva. Tehat jelenleg minden mukodik, ahogy a tobbi')
++})
++
++test('a real repetition in a later, separate cue is kept', () => {
++    const w = [...cue(1000, 3000, 'yes you read that right'), ...cue(9000, 11000, 'yes you read that right')]
++    const text = buildPages(w, 60, 4, 3000).flatMap((p) => p.lines).join(' ')
++    assert.equal(text, 'yes you read that right yes you read that right')
++})
++
++test('buildPages: a cue longer than a page is split into evenly filled pages', () => {
++    const w = (t, e, s) => ({ t, e, s })
++    const words = 'a b c d e f g h'.split(' ').map((s) => w(0, 8000, s + 'xxxxx'))
++    const pages = buildPages(words, 12, 3)
++    const counts = pages.map((p) => p.lines.length)
++    assert.ok(counts.length >= 2)
++    assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, 'pages: ' + counts)
 +})
 -- 
 2.43.0
