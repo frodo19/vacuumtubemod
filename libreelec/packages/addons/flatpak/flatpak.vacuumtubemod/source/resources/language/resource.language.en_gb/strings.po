@@ -21,3 +21,27 @@ msgstr ""
 msgctxt "#30004"
 msgid "Re-install runtime on next launch"
 msgstr ""
+
+msgctxt "#30010"
+msgid "Audio"
+msgstr ""
+
+msgctxt "#30011"
+msgid "5.1 to stereo downmix (only used when the display accepts just 2 PCM channels)"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Front left/right level"
+msgstr ""
+
+msgctxt "#30013"
+msgid "Center (dialogue) level"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Surround level"
+msgstr ""
+
+msgctxt "#30015"
+msgid "Bass (LFE) level"
+msgstr ""

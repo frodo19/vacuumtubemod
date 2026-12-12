@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "#30000"
+msgid "General"
+msgstr "Általános"
+
+msgctxt "#30001"
+msgid "Runtime"
+msgstr "Futtatókörnyezet"
+
+msgctxt "#30002"
+msgid "Runtime release URL"
+msgstr "Futtatókörnyezet letöltési URL"
+
+msgctxt "#30003"
+msgid "Local runtime archive (overrides download if present)"
+msgstr "Helyi futtatókörnyezet-archívum (ha van, ezt használja letöltés helyett)"
+
+msgctxt "#30004"
+msgid "Re-install runtime on next launch"
+msgstr "Futtatókörnyezet újratelepítése a következő indításkor"
+
+msgctxt "#30010"
+msgid "Audio"
+msgstr "Hang"
+
+msgctxt "#30011"
+msgid "5.1 to stereo downmix (only used when the display accepts just 2 PCM channels)"
+msgstr "5.1 → sztereó lekeverés (csak akkor él, ha a kijelző csak 2 PCM csatornát fogad)"
+
+msgctxt "#30012"
+msgid "Front left/right level"
+msgstr "Elöl bal/jobb szint"
+
+msgctxt "#30013"
+msgid "Center (dialogue) level"
+msgstr "Középső (beszéd) szint"
+
+msgctxt "#30014"
+msgid "Surround level"
+msgstr "Hátsó (surround) szint"
+
+msgctxt "#30015"
+msgid "Bass (LFE) level"
+msgstr "Mély (LFE) szint"

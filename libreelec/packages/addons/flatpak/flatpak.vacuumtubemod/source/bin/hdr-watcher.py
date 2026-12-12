@@ -86,8 +86,141 @@ def parse_state() -> tuple[str, str | None, int]:
         return 'srgb', None, 2
 
 
+_ELD_NOTED: int | None = None
+_FORCE_2CH = False  # the downmix sink could not be set up -> stay on plain 2ch
+
+
+def parse_eld_pcm_channels(text: str) -> int | None:
+    """Highest channel count of the LPCM short audio descriptors in an ELD dump, None if not valid / not listed."""
+    if not re.search(r'eld_valid\s+1', text):
+        return None
+    best = None
+    coding = None
+    for line in text.splitlines():
+        m = re.match(r'\s*sad\d+_coding_type\s+\[0x[0-9a-fA-F]+\]\s+(\S+)', line)
+        if m:
+            coding = m.group(1)
+            continue
+        m = re.match(r'\s*sad\d+_channels\s+(\d+)', line)
+        if m and coding == 'LPCM':
+            n = int(m.group(1))
+            best = n if best is None else max(best, n)
+    return best
+
+
+def eld_max_pcm_channels() -> int | None:
+    best = None
+    for path in glob.glob('/proc/asound/card*/eld#*'):
+        try:
+            with open(path) as f:
+                n = parse_eld_pcm_channels(f.read())
+        except OSError:
+            continue
+        if n is not None:
+            best = n if best is None else max(best, n)
+    return best
+
+
+# 5.1 -> 2.0 downmix for displays that take only 2 channels of PCM (the TV would drop centre/surround/LFE).
+# Channel order of the 6ch sink: FL FR RL RR FC LFE. Gains: front, centre, surround, LFE (sum kept low to avoid clipping).
+DOWN_PCM = 'vtmod_down'
+DOWN_DEFAULTS = {'front': 50, 'center': 40, 'surround': 50, 'lfe': 25}  # percent
+SETTINGS_FILE = os.environ.get(
+    'VTMOD_SETTINGS_FILE',
+    '/storage/.kodi/userdata/addon_data/flatpak.vacuumtubemod/settings.xml',
+)
+_DOWN_ACTIVE = False
+_SETTINGS_MTIME: float | None = None
+
+
+def settings_mtime() -> float | None:
+    try:
+        return os.stat(SETTINGS_FILE).st_mtime
+    except OSError:
+        return None
+
+
+def read_down_gains() -> dict[str, float]:
+    """Gains (0..1) from the add-on settings (percent sliders); defaults if missing or invalid."""
+    try:
+        with open(SETTINGS_FILE, encoding='utf-8', errors='replace') as f:
+            xml = f.read()
+    except OSError:
+        xml = ''
+    gains = {}
+    for key, default in DOWN_DEFAULTS.items():
+        m = re.search(r'<setting id="down_' + key + r'"[^>]*>\s*(-?\d+)\s*</setting>', xml)
+        val = int(m.group(1)) if m else default
+        gains[key] = round(max(0, min(100, val)) / 100.0, 3)
+    return gains
+ASOUND_CONF = os.environ.get('VTMOD_ASOUND_CONF', '/storage/.config/asound.conf')
+DOWN_BEGIN = '# >>> vtmod downmix (managed by flatpak.vacuumtubemod, do not edit)'
+DOWN_END = '# <<< vtmod downmix'
+
+
+def downmix_block(alsa_dev: str) -> str:
+    g = read_down_gains()
+    dev = alsa_dev.replace('\\', '\\\\').replace('"', '\\"')
+    return (
+        f'{DOWN_BEGIN}\n'
+        f'pcm.{DOWN_PCM} {{\n'
+        f'    type route\n'
+        f'    slave {{\n        pcm "{dev}"\n        channels 2\n    }}\n'
+        f'    ttable.0.0 {g["front"]}\n    ttable.1.1 {g["front"]}\n'
+        f'    ttable.2.0 {g["surround"]}\n    ttable.3.1 {g["surround"]}\n'
+        f'    ttable.4.0 {g["center"]}\n    ttable.4.1 {g["center"]}\n'
+        f'    ttable.5.0 {g["lfe"]}\n    ttable.5.1 {g["lfe"]}\n'
+        f'}}\n'
+        f'{DOWN_END}\n'
+    )
+
+
+def write_downmix_conf(alsa_dev: str) -> tuple[bool, bool]:
+    """Put (or refresh) our own block in asound.conf, everything else in the file stays untouched."""
+    try:
+        old = ''
+        if os.path.exists(ASOUND_CONF):
+            with open(ASOUND_CONF) as f:
+                old = f.read()
+        rest = re.sub(re.escape(DOWN_BEGIN) + r'.*?' + re.escape(DOWN_END) + r'\n?', '', old, flags=re.S)
+        if rest and not rest.endswith('\n'):
+            rest += '\n'
+        text = rest + downmix_block(alsa_dev)
+        changed = text != old
+        if changed:
+            os.makedirs(os.path.dirname(ASOUND_CONF), exist_ok=True)
+            tmp = ASOUND_CONF + '.vtmod.tmp'
+            with open(tmp, 'w') as f:
+                f.write(text)
+            os.replace(tmp, ASOUND_CONF)
+        return True, changed
+    except OSError as e:
+        with open(LOG, 'a') as f:
+            f.write(f"{time.strftime('%H:%M:%S')} audio: cannot write {ASOUND_CONF}: {e}\n")
+        return False, False
+
+
+def needs_downmix(target_channels: int) -> bool:
+    global _ELD_NOTED
+    if target_channels != 6:
+        return False
+    n = eld_max_pcm_channels()
+    if n is not None and n < 6:
+        if _ELD_NOTED != n:
+            _ELD_NOTED = n
+            with open(LOG, 'a') as f:
+                f.write(f"{time.strftime('%H:%M:%S')} audio: display takes only {n}ch PCM, own 5.1->2.0 downmix\n")
+        return True
+    return False
+
+
 def apply_audio_channels(target_channels: int, last_channels: int | None) -> int | None:
-    if target_channels == last_channels:
+    global _FORCE_2CH
+    if _FORCE_2CH and target_channels == 6:
+        target_channels = 2
+    global _DOWN_ACTIVE, _SETTINGS_MTIME
+    settings_changed = _DOWN_ACTIVE and settings_mtime() != _SETTINGS_MTIME
+    if target_channels == last_channels and not settings_changed:
         return last_channels
 
     kodi_dev = os.environ.get('KODI_AUDIO_DEVICE', '')
@@ -107,17 +240,35 @@ def apply_audio_channels(target_channels: int, last_channels: int | None) -> int
             f.write(f"{time.strftime('%H:%M:%S')} audio pactl list err={e}\n")
         return last_channels
 
-    vtmod_mods: list[tuple[str, int | None]] = []
+    vtmod_mods: list[tuple[str, int | None, str]] = []
     for line in out.splitlines():
         cols = line.split('	')
         if len(cols) >= 3 and cols[1] == 'module-alsa-sink' and 'name=vtmod' in cols[2]:
             m_ch = re.search(r'\bchannels=(\d+)', cols[2])
-            vtmod_mods.append((cols[0], int(m_ch.group(1)) if m_ch else None))
+            m_dev = re.search(r'\bdevice=(\S+)', cols[2])
+            vtmod_mods.append((cols[0], int(m_ch.group(1)) if m_ch else None, m_dev.group(1) if m_dev else ''))
 
-    if len(vtmod_mods) == 1 and vtmod_mods[0][1] == target_channels:
+    down = needs_downmix(target_channels)
+    conf_changed = False
+    if down:
+        _SETTINGS_MTIME = settings_mtime()
+        ok, conf_changed = write_downmix_conf(alsa_dev)
+        if not ok:
+            down = False
+            target_channels = 2
+            _FORCE_2CH = True
+    _DOWN_ACTIVE = down
+
+    want_dev = DOWN_PCM if down else alsa_dev
+    if (
+        len(vtmod_mods) == 1
+        and vtmod_mods[0][1] == target_channels
+        and vtmod_mods[0][2] == want_dev
+        and not conf_changed
+    ):
         return target_channels
 
-    for mod_id, _ in vtmod_mods:
+    for mod_id, _, _ in vtmod_mods:
         subprocess.run(
             ['pactl', 'unload-module', mod_id],
             stdout=subprocess.DEVNULL,
@@ -125,23 +276,25 @@ def apply_audio_channels(target_channels: int, last_channels: int | None) -> int
             timeout=2.0,
         )
 
-    res = subprocess.run(
-        [
-            'pactl',
-            'load-module',
-            'module-alsa-sink',
-            f'device={alsa_dev}',
-            'name=vtmod',
-            f'channels={target_channels}',
-        ],
-        capture_output=True,
-        text=True,
-        timeout=2.0,
-    )
+    def load(dev: str, channels: int, with_map: bool):
+        cmd = ['pactl', 'load-module', 'module-alsa-sink', f'device={dev}', 'name=vtmod', f'channels={channels}']
+        if with_map:
+            cmd.append('channel_map=front-left,front-right,rear-left,rear-right,front-center,lfe')
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=4.0)
+
+    res = load(want_dev, target_channels, down)
+    if down and res.returncode != 0:
+        with open(LOG, 'a') as f:
+            f.write(f"{time.strftime('%H:%M:%S')} audio downmix sink failed: {res.stderr.strip()} -> plain 2ch\n")
+        down = False
+        _DOWN_ACTIVE = False
+        target_channels = 2
+        _FORCE_2CH = True
+        res = load(alsa_dev, 2, False)
     if res.returncode == 0:
         new_id = res.stdout.strip()
         with open(LOG, 'a') as f:
-            f.write(f"{time.strftime('%H:%M:%S')} audio channels={target_channels} -> mod {new_id}\n")
+            f.write(f"{time.strftime('%H:%M:%S')} audio channels={target_channels}{' (downmix)' if down else ''} -> mod {new_id}\n")
         return target_channels
 
     with open(LOG, 'a') as f:

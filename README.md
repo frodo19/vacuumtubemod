@@ -2,7 +2,7 @@
 
 Standalone Kodi add-ons and runtime patches for running [Vacuum Tube](https://github.com/shy1132/VacuumTube) on **LibreELEC 13 (`Generic.x86_64`)** with:
 
-- **Per-video Dynamic SDR <-> HDR10 switching** via a self-contained **Hyprland 0.57.2** Wayland compositor add-on (`tools.hyprland`) and real-time stream detection (`hdr_state` + `hdr-watcher.py`), keeping menus and SDR videos in SDR while switching the display to HDR10 only during PQ/HLG HDR playback, honoring Kodi's `videoscreen.maxbpc` setting, and automatically inheriting Kodi's configured keyboard layout (`KODI_KEYBOARD_LAYOUT`).
+- **Per-video Dynamic SDR <-> HDR10 switching** via a self-contained **Hyprland 0.57.2** Wayland compositor add-on (`tools.hyprland`) and real-time stream detection (`hdr_state` + `hdr-watcher.py`), keeping menus and SDR videos in SDR while switching the display to HDR10 only during PQ/HLG HDR playback, and honoring Kodi's `videoscreen.maxbpc` setting.
 - **Automatic Display Refresh Rate Matching** (`23.976`–`120 Hz` with NTSC fractional pairing, configurable pre-playback hold delay, YouTube Shorts skip option, and an optional **Ignore Fractional Refresh Rates** toggle to restrict switching to integer rates) parsed directly from stream container headers and player metadata. Uses minimal covering sets (e.g., `120 Hz` covers `60`/`30`/`24 fps`) and lazy return hysteresis to avoid redundant mode switches.
 - **Custom JS Userscripts**: Drop `.js` files into `userData/userscripts/` to run custom scripts synchronously before YouTube TV loads (`document-start`), with master and per-script toggles under **Settings -> Advanced -> Custom JS** (credit to **hcliec001** on the LibreELEC forums).
 - **Dynamic 2.0 Stereo / 5.1 Surround Sound (Dolby Digital Plus / E-AC-3 & AC-3)** via a custom **Electron 44.5.1** (`libffmpeg.so`) runtime and automatic PulseAudio ALSA sink channel switching (`2ch` for menus and stereo streams so AVR upmixers work normally; `6ch` only for multichannel streams—shoutout to **nissel** from the LibreELEC forums).
@@ -23,32 +23,17 @@ Standalone Kodi add-ons and runtime patches for running [Vacuum Tube](https://gi
 1. **Install official prerequisites in Kodi**:
    - Install **Flatpak** (`tools.flatpak`) and **External programs helper** (`tools.externalhelper`) from the official LibreELEC Add-on repository.
 2. **Download the two add-on `.zip` files** from the [latest Release](https://github.com/atrugiel69/vacuumtubemod/releases/latest):
-   - `tools.hyprland-1.1.2.zip`
-   - `flatpak.vacuumtubemod-1.3.2.zip`
+   - `tools.hyprland-1.1.1.zip`
+   - `flatpak.vacuumtubemod-1.3.1.zip`
 3. **Install both `.zip` files in Kodi**:
-   - Go to **Add-ons -> Install from zip file** and install `tools.hyprland-1.1.2.zip` first, then `flatpak.vacuumtubemod-1.3.2.zip`.
+   - Go to **Add-ons -> Install from zip file** and install `tools.hyprland-1.1.1.zip` first, then `flatpak.vacuumtubemod-1.3.1.zip`.
 4. **First Launch & Upgrades**:
    - Open **VacuumTube Mod** from Kodi Program Add-ons.
    - On first run, it prompts to install `org.freedesktop.Platform` (if not already present) and automatically downloads the Electron runtime (`vacuumtube-mod-electron-x86_64.tar.gz`) and the latest app bundle (`app.asar`) from GitHub into `/storage/.kodi/userdata/addon_data/flatpak.vacuumtubemod/runtime/` (local `/storage/vacuumtube-mod-electron-x86_64.tar.gz` and `/storage/app.asar` files are used automatically if present).
-   - On subsequent upgrades, the Electron runtime is preserved (and add-on-only updates such as `v1.3.1` -> `v1.3.2` also reuse the existing `app.asar` without re-downloading).
+   - On subsequent app-only upgrades (such as `v1.3.0` -> `v1.3.1`), only the ~4.8 MB `app.asar` is downloaded—the Electron runtime is preserved.
 5. **Configure Display & Userscript Options**:
    - Inside VacuumTube's settings overlay (`Ctrl+O`), turn **Wayland HDR** ON and adjust **Adjust Display Refresh Rate**, **Refresh Rate Switch Delay**, **Skip for Shorts**, and **Ignore Fractional Refresh Rates** as desired.
    - To enable custom scripts, open **Advanced -> Custom JS**, place `.js` files in `/storage/.kodi/userdata/addon_data/flatpak.vacuumtubemod/userData/userscripts/`, enable **Userscripts**, and click **Reload to apply changes**.
-
-## Hyprland Configuration & `v1.3.2` Migration
-
-Starting with `flatpak.vacuumtubemod` `v1.3.2` and `tools.hyprland` `1.1.2`, Hyprland configuration follows LibreELEC's standard override model:
-
-- **Default config**: `/storage/.kodi/addons/tools.hyprland/config/hyprland.conf` is used directly and stays automatically updated across future `tools.hyprland` releases (including automatic inheritance of Kodi's keyboard layout via `KODI_KEYBOARD_LAYOUT`).
-- **User override**: `/storage/.config/hypr/hyprland.conf` is no longer auto-copied on first launch. If you create that file yourself, it takes full precedence over the add-on default.
-- **One-time migration from `<= v1.3.1`**: Previous versions auto-copied `hyprland.conf` into `/storage/.config/hypr/hyprland.conf` on first launch, which prevented add-on config updates from taking effect. On the first launch of `v1.3.2`, any existing `/storage/.config/hypr/hyprland.conf` is automatically renamed once to `/storage/.config/hypr/hyprland.bak` so your system switches to the updated add-on default:
-  - **If you never edited `hyprland.conf`**: No action is needed (you may optionally delete `/storage/.config/hypr/hyprland.bak`).
-  - **If you had custom edits** (for example, a fixed display mode or custom volume keybinds): Copy the new add-on default (the only addition compared to `1.1.1` is the `KODI_KEYBOARD_LAYOUT` / `input.kb_layout` entry) and reapply your customizations from the backup:
-
-        cp /storage/.kodi/addons/tools.hyprland/config/hyprland.conf /storage/.config/hypr/hyprland.conf
-        # Reapply your custom lines from /storage/.config/hypr/hyprland.bak into /storage/.config/hypr/hyprland.conf
-
-    Once restored, your custom `/storage/.config/hypr/hyprland.conf` will be preserved across future launches and add-on updates.
 
 ## Building from Source
 
@@ -79,3 +64,10 @@ Generated `.zip` packages appear under `LibreELEC.tv/target/addons/*/Generic/x86
 - **Dynamic Stereo / 5.1 Channel Switching**: Shoutout to **nissel** (LibreELEC forums)
 
 Packaging scripts and integration code in this repository are licensed under **GPL-2.0-or-later** (see [LICENSE](LICENSE)).
+
+## 5.1 → stereo downmix (add-on 1.3.19)
+
+If the display's ELD reports at most 2 PCM channels, `bin/hdr-watcher.py` runs the sink with 6 channels
+through an own ALSA `route` downmix (`vtmod_down`, managed block in `/storage/.config/asound.conf`).
+Levels (front/center/surround/LFE, default 50/40/50/25 %) are add-on settings (category "Audio").
+Falls back to plain 2ch if the downmix sink cannot be loaded. Displays that accept 6 PCM channels are not affected.

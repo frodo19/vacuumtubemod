@@ -23,5 +23,57 @@
         </setting>
       </group>
     </category>
+    <category id="audio" label="30010">
+      <group id="downmix" label="30011">
+        <setting id="down_front" type="integer" label="30012" help="">
+          <level>0</level>
+          <default>50</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>5</step>
+            <maximum>100</maximum>
+          </constraints>
+          <control type="slider" format="percentage">
+            <popup>false</popup>
+          </control>
+        </setting>
+        <setting id="down_center" type="integer" label="30013" help="">
+          <level>0</level>
+          <default>40</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>5</step>
+            <maximum>100</maximum>
+          </constraints>
+          <control type="slider" format="percentage">
+            <popup>false</popup>
+          </control>
+        </setting>
+        <setting id="down_surround" type="integer" label="30014" help="">
+          <level>0</level>
+          <default>50</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>5</step>
+            <maximum>100</maximum>
+          </constraints>
+          <control type="slider" format="percentage">
+            <popup>false</popup>
+          </control>
+        </setting>
+        <setting id="down_lfe" type="integer" label="30015" help="">
+          <level>0</level>
+          <default>25</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>5</step>
+            <maximum>100</maximum>
+          </constraints>
+          <control type="slider" format="percentage">
+            <popup>false</popup>
+          </control>
+        </setting>
+      </group>
+    </category>
   </section>
 </settings>
