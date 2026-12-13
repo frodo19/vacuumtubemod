@@ -27,8 +27,8 @@ msgid "Audio"
 msgstr "Hang"
 
 msgctxt "#30011"
-msgid "5.1 to stereo downmix (only used when the display accepts just 2 PCM channels)"
-msgstr "5.1 → sztereó lekeverés (csak akkor él, ha a kijelző csak 2 PCM csatornát fogad)"
+msgid "5.1 output"
+msgstr "5.1 kimenet"
 
 msgctxt "#30012"
 msgid "Front left/right level"
@@ -45,3 +45,31 @@ msgstr "Hátsó (surround) szint"
 msgctxt "#30015"
 msgid "Bass (LFE) level"
 msgstr "Mély (LFE) szint"
+
+msgctxt "#30016"
+msgid "Dolby Digital (AC-3)"
+msgstr "Dolby Digital (AC-3)"
+
+msgctxt "#30018"
+msgid "ffmpeg download URL (tar.xz; /storage/ffmpeg is used if present)"
+msgstr "ffmpeg letöltési URL (tar.xz; ha van /storage/ffmpeg, azt használja)"
+
+msgctxt "#30019"
+msgid "5.1 output for this display"
+msgstr "5.1 kimenet ennél a kijelzőnél"
+
+msgctxt "#30020"
+msgid "Stereo downmix"
+msgstr "Lekeverés sztereóra"
+
+msgctxt "#30021"
+msgid "Dolby Digital (AC-3)"
+msgstr "Dolby Digital (AC-3)"
+
+msgctxt "#30022"
+msgid "Display accepts only 2 PCM channels (set automatically)"
+msgstr "A kijelző csak 2 PCM csatornát fogad (automatikus)"
+
+msgctxt "#30023"
+msgid "Stereo downmix levels"
+msgstr "Lekeverés szintjei"

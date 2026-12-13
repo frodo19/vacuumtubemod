@@ -6,10 +6,12 @@ Standalone Kodi add-ons and runtime patches for running [Vacuum Tube](https://gi
 - **Automatic Display Refresh Rate Matching** (`23.976`–`120 Hz` with NTSC fractional pairing, configurable pre-playback hold delay, YouTube Shorts skip option, and an optional **Ignore Fractional Refresh Rates** toggle to restrict switching to integer rates) parsed directly from stream container headers and player metadata. Uses minimal covering sets (e.g., `120 Hz` covers `60`/`30`/`24 fps`) and lazy return hysteresis to avoid redundant mode switches.
 - **Custom JS Userscripts**: Drop `.js` files into `userData/userscripts/` to run custom scripts synchronously before YouTube TV loads (`document-start`), with master and per-script toggles under **Settings -> Advanced -> Custom JS** (credit to **hcliec001** on the LibreELEC forums).
 - **Dynamic 2.0 Stereo / 5.1 Surround Sound (Dolby Digital Plus / E-AC-3 & AC-3)** via a custom **Electron 44.5.1** (`libffmpeg.so`) runtime and automatic PulseAudio ALSA sink channel switching (`2ch` for menus and stereo streams so AVR upmixers work normally; `6ch` only for multichannel streams—shoutout to **nissel** from the LibreELEC forums).
+- **5.1 on displays that accept only 2 PCM channels** (add-on 1.3.23): the add-on reads the display's ELD and, only when needed, shows an *Audio* settings category with a choice of **Stereo downmix** (own ALSA downmix with adjustable levels) or **Dolby Digital (AC-3)** (5.1 re-encoded with ffmpeg and sent to the receiver like Kodi passthrough; ffmpeg is downloaded once automatically). See the last section.
 - **Subtitle, player-bar and menu features** (`vacuumtube-mod-features.patch`, all under *Settings -> Playback -> Subtitles -> Auto-translate subtitles* unless noted):
   - Full YouTube WEB auto-translation language list (156 languages) and a compact scrollbar in the native caption menus.
   - Arial Bold, centred and outlined captions, a caption offset, remembered auto-translate language and remembered captions on/off.
   - Quality (HD) and Stats for nerds buttons in the player bar, Stats panel size/opacity/width/corner, a movable player bar (captions follow it) and remote keys for Stats for nerds and screenshots (saved to `/storage/screenshots`).
+  - Stats for nerds also shows CPU load, RAM usage and temperature rows.
   - Original Kodi UI sounds (cursor, click, back) in menus, silent during video playback (*Controls & Devices -> Kodi UI Sounds*). The add-on copies the sound pack that is active in Kodi (Settings -> Interface -> Sound -> UI sounds) to the app at every start; if none is usable, the original Kodi WAV files are fetched once and cached.
   - Page-style captions (*Auto-translate subtitles -> Subtitle display*): auto-generated captions are shown as whole pages of 2, 3 or 4 lines that appear together and are replaced by the next page, instead of scrolling (`vacuumtube-subtitle-pages.patch`). Off by default.
   - *General -> Behavior*: choose the startup menu and the settings window size; *Appearance*: sidebar customisation; *Advanced -> Performance*: optional 45 s feed cache and faster sidebar navigation.
@@ -80,9 +82,23 @@ Generated `.zip` packages appear under `LibreELEC.tv/target/addons/*/Generic/x86
 
 Packaging scripts and integration code in this repository are licensed under **GPL-2.0-or-later** (see [LICENSE](LICENSE)).
 
-## 5.1 → stereo downmix (add-on 1.3.19)
+## 5.1 audio on displays that accept only 2 PCM channels (add-on 1.3.23)
 
-If the display's ELD reports at most 2 PCM channels, `bin/hdr-watcher.py` runs the sink with 6 channels
-through an own ALSA `route` downmix (`vtmod_down`, managed block in `/storage/.config/asound.conf`).
-Levels (front/center/surround/LFE, default 50/40/50/25 %) are add-on settings (category "Audio").
-Falls back to plain 2ch if the downmix sink cannot be loaded. Displays that accept 6 PCM channels are not affected.
+`bin/hdr-watcher.py` reads the display's ELD and picks one of three modes whenever a 5.1 video plays:
+
+1. **Plain 5.1 PCM**: for displays/AVRs that report 6 or 8 PCM channels. Nothing to configure, the audio
+   settings are not shown.
+2. **Stereo downmix**: for displays that report at most 2 PCM channels. The 6-channel sink goes through an own ALSA
+   `route` downmix (`vtmod_down`, managed block in `/storage/.config/asound.conf`). Levels
+   (front/center/surround/LFE, default 50/40/50/25 %) are add-on settings.
+3. **Dolby Digital (AC-3)**: optional on the same displays if they list AC-3 5.1 in their ELD.
+   `bin/ac3-bridge.py` records the `vtmod` sink monitor, encodes AC-3 with ffmpeg and sends the IEC 61937
+   bitstream to the HDMI device, so all six channels reach the AVR (like Kodi's passthrough).
+
+The add-on checks the ELD at every start (Kodi log: `Display: LPCM max N ch, AC-3 max M ch -> ...`) and shows the
+"Audio" settings category with the choice *Stereo downmix / Dolby Digital (AC-3)* only when the display needs it.
+For AC-3, ffmpeg is taken from `/storage/ffmpeg` if present, otherwise it is downloaded once to the add-on data folder
+(setting "ffmpeg download URL", default: the johnvansickle.com static build).
+
+If AC-3 cannot be started (no ffmpeg, bridge errors three times in a minute) the add-on falls back to the downmix;
+if the downmix sink cannot be loaded, to plain 2 channels. Logs: `/tmp/vtmod-hdr-watcher.log`, `/tmp/vtmod-ac3-bridge.log`.
