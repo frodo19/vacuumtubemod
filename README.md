@@ -1,73 +1,66 @@
-# VacuumTube Mod for LibreELEC (Dynamic HDR10 + Refresh Rate Matching + 5.1 E-AC-3)
+# VacuumTube Mod for LibreELEC – frodo19 edition
 
-Standalone Kodi add-ons and runtime patches for running [Vacuum Tube](https://github.com/shy1132/VacuumTube) on **LibreELEC 13 (`Generic.x86_64`)** with:
+This is a fork of [atrugiel69/vacuumtubemod](https://github.com/atrugiel69/vacuumtubemod), a LibreELEC add-on that runs [VacuumTube](https://github.com/shy1132/VacuumTube) (YouTube TV) with Dynamic HDR10, refresh-rate matching and 5.1 E-AC-3 audio. **Everything here is built on that work – please see [Credits](#credits).**
 
-- **Per-video Dynamic SDR <-> HDR10 switching** via a self-contained **Hyprland 0.57.2** Wayland compositor add-on (`tools.hyprland`) and real-time stream detection (`hdr_state` + `hdr-watcher.py`), keeping menus and SDR videos in SDR while switching the display to HDR10 only during PQ/HLG HDR playback, honoring Kodi's `videoscreen.maxbpc` setting, and automatically inheriting Kodi's configured keyboard layout (`KODI_KEYBOARD_LAYOUT`).
-- **Automatic Display Refresh Rate Matching** (`23.976`–`120 Hz` with NTSC fractional pairing, configurable pre-playback hold delay, YouTube Shorts skip option, and an optional **Ignore Fractional Refresh Rates** toggle to restrict switching to integer rates) parsed directly from stream container headers and player metadata. Uses minimal covering sets (e.g., `120 Hz` covers `60`/`30`/`24 fps`) and lazy return hysteresis to avoid redundant mode switches.
-- **Custom JS Userscripts**: Drop `.js` files into `userData/userscripts/` to run custom scripts synchronously before YouTube TV loads (`document-start`), with master and per-script toggles under **Settings -> Advanced -> Custom JS** (credit to **hcliec001** on the LibreELEC forums).
-- **Dynamic 2.0 Stereo / 5.1 Surround Sound (Dolby Digital Plus / E-AC-3 & AC-3)** via a custom **Electron 44.5.1** (`libffmpeg.so`) runtime and automatic PulseAudio ALSA sink channel switching (`2ch` for menus and stereo streams so AVR upmixers work normally; `6ch` only for multichannel streams—shoutout to **nissel** from the LibreELEC forums).
-- **Zero-conflict isolation**: Does not modify LibreELEC's `tools.externalhelper` add-on or Flathub's official `rocks.shy.VacuumTube` installation.
+This edition adds a number of playback, subtitle and settings features on top of upstream, aimed at a remote-only (e.g. `ur02`) living-room setup. The complete, modified app source is in [`app/`](app/); the add-on source is under `libreelec/`. Upstream's own files (patches, Hyprland add-on packaging, build scripts) are left untouched.
 
-## Quick Installation (Pre-built Releases)
+> Provided "as is", with no guarantee of support. Based on upstream **v1.3.3**.
 
-> Provided "as is", with no guarantee of support.
+## What this edition adds
 
-1. **Install official prerequisites in Kodi**:
-   - Install **Flatpak** (`tools.flatpak`) and **External programs helper** (`tools.externalhelper`) from the official LibreELEC Add-on repository.
-2. **Download the two add-on `.zip` files** from the [latest Release](https://github.com/atrugiel69/vacuumtubemod/releases/latest):
+**Player**
+- **Scrub-resume**: after you scrub with Left/Right the video continues by itself after a delay you choose (0.1 – 10 s, default 2 s).
+- **Pause bar hide**: the player bar hides while paused after a delay you choose (3 – 30 s, default 5 s).
+- **Movable player bar** (captions follow it) and extra **Quality (HD)** and **Stats for nerds** buttons in the bar. The Stats button toggles the panel directly through the player API.
+- **Stats for nerds** page: panel size, opacity, maximum width and corner.
+
+**Subtitles**
+- Full YouTube auto-translation language list (156 languages) with a compact scrollbar.
+- Remembered auto-translate language and remembered captions on/off (restored through the player API, without opening the player bar).
+- Arial Bold, centred and outlined captions, caption offset.
+- **Page-style captions**: auto-generated captions are shown as whole pages of 2, 3 or 4 lines instead of scrolling (off by default).
+
+**Audio and display (add-on)**
+- 5.1 → stereo downmix for displays whose ELD reports only 2 PCM channels, with adjustable front/centre/surround/LFE levels.
+- Original **Kodi UI sounds** in menus (silent during video playback).
+
+**Remote and settings**
+- Upstream's remote keymap editor is included; this edition adds a **Screenshot** action to it (default `F12`, files are saved to `/storage/screenshots`).
+- Settings reorganised: *Playback* is split into Content / Subtitles / Player / Quality, with separate *Subtitles* and *Stats for nerds* pages.
+- Startup menu, settings window size, sidebar customisation, optional feed cache.
+- Hungarian translation next to English.
+
+## Installation (pre-built releases)
+
+1. In Kodi install **Flatpak** (`tools.flatpak`) and **External programs helper** (`tools.externalhelper`) from the official LibreELEC repository.
+2. Download from **this repository's** [latest release](https://github.com/frodo19/vacuumtubemod/releases/latest):
+   - `flatpak.vacuumtubemod-<version>.zip` (contains the app bundle)
+3. Download from **upstream's** [latest release](https://github.com/atrugiel69/vacuumtubemod/releases/latest):
    - `tools.hyprland-1.1.2.zip`
-   - `flatpak.vacuumtubemod-1.3.2.zip`
-3. **Install both `.zip` files in Kodi**:
-   - Go to **Add-ons -> Install from zip file** and install `tools.hyprland-1.1.2.zip` first, then `flatpak.vacuumtubemod-1.3.2.zip`.
-4. **First Launch & Upgrades**:
-   - Open **VacuumTube Mod** from Kodi Program Add-ons.
-   - On first run, it prompts to install `org.freedesktop.Platform` (if not already present) and automatically downloads the Electron runtime (`vacuumtube-mod-electron-x86_64.tar.gz`) and the latest app bundle (`app.asar`) from GitHub into `/storage/.kodi/userdata/addon_data/flatpak.vacuumtubemod/runtime/` (local `/storage/vacuumtube-mod-electron-x86_64.tar.gz` and `/storage/app.asar` files are used automatically if present).
-   - On subsequent upgrades, the Electron runtime is preserved (and add-on-only updates such as `v1.3.1` -> `v1.3.2` also reuse the existing `app.asar` without re-downloading).
-5. **Configure Display & Userscript Options**:
-   - Inside VacuumTube's settings overlay (`Ctrl+O`), turn **Wayland HDR** ON and adjust **Adjust Display Refresh Rate**, **Refresh Rate Switch Delay**, **Skip for Shorts**, and **Ignore Fractional Refresh Rates** as desired.
-   - To enable custom scripts, open **Advanced -> Custom JS**, place `.js` files in `/storage/.kodi/userdata/addon_data/flatpak.vacuumtubemod/userData/userscripts/`, enable **Userscripts**, and click **Reload to apply changes**.
+4. In Kodi: *Add-ons → Install from zip file*, install `tools.hyprland` first, then `flatpak.vacuumtubemod`.
+5. Open **VacuumTube Mod** from Program Add-ons. On first start it offers to install `org.freedesktop.Platform` and downloads the Electron runtime (`vacuumtube-mod-electron-x86_64.tar.gz`) from upstream's release.
 
-## Hyprland Configuration & `v1.3.2` Migration
+The Electron runtime and the Hyprland add-on are **not** re-published here; they come from upstream's releases and are unchanged.
 
-Starting with `flatpak.vacuumtubemod` `v1.3.2` and `tools.hyprland` `1.1.2`, Hyprland configuration follows LibreELEC's standard override model:
+## Building from source
 
-- **Default config**: `/storage/.kodi/addons/tools.hyprland/config/hyprland.conf` is used directly and stays automatically updated across future `tools.hyprland` releases (including automatic inheritance of Kodi's keyboard layout via `KODI_KEYBOARD_LAYOUT`).
-- **User override**: `/storage/.config/hypr/hyprland.conf` is no longer auto-copied on first launch. If you create that file yourself, it takes full precedence over the add-on default.
-- **One-time migration from `<= v1.3.1`**: Previous versions auto-copied `hyprland.conf` into `/storage/.config/hypr/hyprland.conf` on first launch, which prevented add-on config updates from taking effect. On the first launch of `v1.3.2`, any existing `/storage/.config/hypr/hyprland.conf` is automatically renamed once to `/storage/.config/hypr/hyprland.bak` so your system switches to the updated add-on default:
-  - **If you never edited `hyprland.conf`**: No action is needed (you may optionally delete `/storage/.config/hypr/hyprland.bak`).
-  - **If you had custom edits** (for example, a fixed display mode or custom volume keybinds): Copy the new add-on default (the only addition compared to `1.1.1` is the `KODI_KEYBOARD_LAYOUT` / `input.kb_layout` entry) and reapply your customizations from the backup:
+- **`app/`** – the full modified VacuumTube source (MIT). Install dependencies and package it as upstream does (`npm install`, then electron-builder / asar), and put the resulting `app.asar` into the add-on's `bin/` folder or publish it as a release asset.
+- **Add-on** – `libreelec/packages/addons/flatpak/flatpak.vacuumtubemod/`, built with `libreelec/build-addons.sh` as described in upstream's README. If the files were uploaded through GitHub's web interface, their executable bit is lost: run `chmod +x bin/*.py bin/start-vtmod-session` inside the add-on's `source/` folder before building.
+- **Electron + E-AC-3 runtime** – upstream's `vacuumtube/patches/chromium-eac3.patch`, `ffmpeg-eac3.patch` and `vacuumtube/build/args.gn` are used unchanged.
 
-        cp /storage/.kodi/addons/tools.hyprland/config/hyprland.conf /storage/.config/hypr/hyprland.conf
-        # Reapply your custom lines from /storage/.config/hypr/hyprland.bak into /storage/.config/hypr/hyprland.conf
+The patch files under `vacuumtube/patches/` are upstream's. This edition's app source is kept as a full tree in `app/` instead of patches.
 
-    Once restored, your custom `/storage/.config/hypr/hyprland.conf` will be preserved across future launches and add-on updates.
+## Credits
 
-## Building from Source
+This project exists because of other people's work:
 
-### 1. LibreELEC Add-ons (`tools.hyprland` & `flatpak.vacuumtubemod`)
+- **[atrugiel69](https://github.com/atrugiel69/vacuumtubemod)** – author of VacuumTube Mod. This edition is a fork of it and builds on all of it (Dynamic HDR, refresh-rate matching, the remote keymap editor and the add-on packaging).
+- **[shy1132](https://github.com/shy1132/VacuumTube)** – VacuumTube (MIT), the app everything is based on.
+- **[hcliec001](https://forum.libreelec.tv/core/user/34926-hcliec001/)** (LibreELEC forum) – author of the first mod packages this work started from, including the Kodi sounds and the subtitle handling, and the idea behind Custom JS userscripts.
+- **[nissel](https://forum.libreelec.tv/core/user/35969-nissel/)** (LibreELEC forum) – the idea of dynamic 2.0 / 5.1 channel switching.
+- **[frodo19](https://github.com/frodo19)** – scrub-resume, pause bar hide, the new settings page layout, the Stats for nerds rework, the movable player bar, the Screenshot action in the remote editor, remembered captions and the direct Stats button.
+- **[Hyprland](https://github.com/hyprwm/Hyprland)** (BSD-3-Clause), **[Team LibreELEC](https://libreelec.tv)** (GPL-2.0-or-later), and **E-AC-3 patches** adapted from [Alex313031/thorium](https://github.com/Alex313031/thorium).
 
-    git clone --depth 1 https://github.com/LibreELEC/LibreELEC.tv.git
-    ./libreelec/build-addons.sh ./LibreELEC.tv
+## License
 
-Generated `.zip` packages appear under `LibreELEC.tv/target/addons/*/Generic/x86_64/`.
-
-### 2. Custom Electron 44.5.1 + E-AC-3 Runtime & Modded `app.asar`
-
-1. **Electron + FFmpeg (E-AC-3/AC-3)**:
-   - Set up an Electron `v44.5.1` Linux `x64` build tree.
-   - Apply `vacuumtube/patches/chromium-eac3.patch` in `src/` and `vacuumtube/patches/ffmpeg-eac3.patch` in `src/third_party/ffmpeg/`.
-   - Copy `vacuumtube/build/args.gn` to `src/out/Release/args.gn` and build `ninja -C out/Release electron`.
-2. **VacuumTube JS (`app.asar` with Dynamic HDR, Refresh Rate Matching & Userscripts)**:
-   - Clone `https://github.com/shy1132/VacuumTube.git`, apply `vacuumtube/patches/vacuumtube-dynamic-hdr.patch`, `vacuumtube/patches/vacuumtube-refresh-rate.patch`, `vacuumtube/patches/vacuumtube-ignore-fractional-rr.patch`, `vacuumtube/patches/vacuumtube-userscripts-loader.patch`, and `vacuumtube/patches/vacuumtube-dynamic-audio-channels.patch`, and run `npm install && npx electron-builder --linux --dir -c.electronVersion=44.5.1`.
-   - Publish `dist/linux-unpacked/resources/app.asar` as a standalone release asset; replace `dist/linux-unpacked/vacuumtube` and `dist/linux-unpacked/libffmpeg.so` with your custom Electron `v44.5.1` binaries, remove `dist/linux-unpacked/resources/app.asar`, and archive `dist/linux-unpacked/` into `vacuumtube-mod-electron-x86_64.tar.gz`.
-
-## Credits & License
-
-- **Vacuum Tube**: [shy1132/VacuumTube](https://github.com/shy1132/VacuumTube) (MIT)
-- **Hyprland**: [hyprwm/Hyprland](https://github.com/hyprwm/Hyprland) (BSD-3-Clause)
-- **LibreELEC**: [Team LibreELEC](https://libreelec.tv) (GPL-2.0-or-later)
-- **E-AC-3 Patches**: Adapted from [Alex313031/thorium](https://github.com/Alex313031/thorium)
-- **Custom JS Userscripts**: Credit to **hcliec001** (LibreELEC forums)
-- **Dynamic Stereo / 5.1 Channel Switching**: Shoutout to **nissel** (LibreELEC forums)
-
-Packaging scripts and integration code in this repository are licensed under **GPL-2.0-or-later** (see [LICENSE](LICENSE)).
+Packaging scripts and integration code in this repository are licensed under **GPL-2.0-or-later** (see [LICENSE](LICENSE)). The app source in `app/` is VacuumTube's MIT code (see [app/LICENSE](app/LICENSE)) with this edition's changes.

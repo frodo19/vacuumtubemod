@@ -1,0 +1,503 @@
+{
+    "general": {
+        "stat_date": "Date / Time",
+        "stat_cpu": "CPU Usage",
+        "stat_ram": "RAM Usage",
+        "stat_temp": "CPU Temperature",
+        "video_copied": "Video link copied to clipboard",
+        "dislikes": "Dislikes",
+        "steam_controller_notice": "External controller isn't detected? Try the steamdeck-input-disabler plugin from Decky.",
+        "encryption_error": {
+            "title": "Something went wrong",
+            "text": "This video couldn't be decoded. Movies aren't supported in VacuumTube due to encryption. If this happens on other videos, try logging in or switching accounts.",
+            "switch_accounts": "Switch Accounts",
+            "okay": "Okay"
+        }
+    },
+    "settings": {
+        "generic": {
+            "title": "Settings",
+            "description": "Opens the VacuumTube settings overlay. You can access this overlay anywhere by pressing Ctrl+O on your keyboard",
+            "button_label": "Open VacuumTube Settings",
+            "hint": "Use arrow keys to navigate",
+            "option_count": "{count} options",
+            "translate": "Help translate VacuumTube to {language}",
+            "ratio": "{on} of {total}"
+        },
+        "categories": {
+            "general": {
+                "title": "General",
+                "description": "How the VacuumTube window behaves."
+            },
+            "playback": {
+                "title": "Playback",
+                "description": "Control what plays and how videos are presented."
+            },
+            "appearance": {
+                "title": "Appearance",
+                "description": "Change what the interface shows and how it looks."
+            },
+            "controls": {
+                "title": "Controls & Devices",
+                "description": "Input methods and connected devices."
+            },
+            "advanced": {
+                "title": "Advanced",
+                "description": "Performance tweaks and optional features."
+            }
+        },
+        "sections": {
+            "window": "Window",
+            "behavior": "Behavior",
+            "updates": "Updates",
+            "content": "Content",
+            "quality": "Quality & Compatibility",
+            "interface": "Interface",
+            "userstyles": "Custom CSS",
+            "input": "Input",
+            "devices": "Devices",
+            "performance": "Performance",
+            "userscripts": "Custom JS",
+            "experimental": "Experimental",
+            "subtitles": "Subtitles",
+            "player": "Player"
+        },
+        "adblock": {
+            "title": "Block Ads",
+            "description": "Seamlessly blocks video and feed ads, not subject to YouTube's methods of preventing blockers"
+        },
+        "sponsorblock": {
+            "title": "SponsorBlock",
+            "description": "Skips sponsor segments in YouTube videos using a crowdsourced database",
+            "categories_link": "Segments to skip",
+            "categories": {
+                "sponsor": {
+                    "name": "Sponsor",
+                    "description": "Paid promotion, paid referrals and direct advertisements. Not for self-promotion or free shoutouts to causes/creators/websites/products they like."
+                },
+                "selfpromo": {
+                    "name": "Unpaid/Self Promotion",
+                    "description": "Similar to 'sponsor' except for unpaid or self promotion. This includes sections about merchandise, donations, or information about who they collaborated with."
+                },
+                "interaction": {
+                    "name": "Interaction Reminder (Subscribe)",
+                    "description": "When there is a short reminder to like, subscribe or follow them in the middle of content. If it is long or about something specific, it should be under self promotion instead."
+                },
+                "intro": {
+                    "name": "Intermission/Intro Animation",
+                    "description": "An interval without actual content. Could be a pause, static frame, repeating animation. This should not be used for transitions containing information."
+                },
+                "outro": {
+                    "name": "Endcards/Credits",
+                    "description": "Credits or when the YouTube endcards appear. Not for conclusions with information."
+                },
+                "preview": {
+                    "name": "Preview/Recap",
+                    "description": "Collection of clips that show what is coming up in in this video or other videos in a series where all information is repeated later in the video."
+                },
+                "hook": {
+                    "name": "Hook/Greetings",
+                    "description": "Narrated trailers for the upcoming video, greetings and goodbyes. This should not skip conclusions with information."
+                },
+                "filler": {
+                    "name": "Tangents/Jokes",
+                    "description": "Tangential scenes or jokes that are not required to understand the main content of the video. This should not include segments providing context or background details. This is a very aggressive category meant for when you aren't in the mood for 'fun'."
+                }
+            }
+        },
+        "dearrow": {
+            "title": "DeArrow",
+            "description": "Replaces titles and thumbnails with more accurate, less sensationalized versions from a public crowdsourced database. Slows down loading, as it has to fetch info from the server"
+        },
+        "dislikes": {
+            "title": "Return Dislikes",
+            "description": "Uses community data from the Return YouTube Dislike API (returnyoutubedislike.com) to show rough dislike counts. Slows down video loading, as it has to fetch info from the server"
+        },
+        "remove_super_resolution": {
+            "title": "Remove Super Resolution",
+            "description": "Remove \"Super resolution\" (AI upscaled) qualities from low quality videos"
+        },
+        "hide_shorts": {
+            "title": "Hide Shorts",
+            "description": "Hides YouTube Shorts from the homepage"
+        },
+        "guide_tabs": {
+            "title": "Customise Sidebar",
+            "description": "Show, hide and reorder the original YouTube TV sidebar sections.",
+            "tabs": {
+                "search": "Search",
+                "shorts": "Shorts",
+                "subscriptions": "Subscriptions",
+                "library": "Library",
+                "gaming": "Gaming",
+                "music": "Music",
+                "news": "News",
+                "podcasts": "Podcasts",
+                "movies_and_tv": "Movies & TV",
+                "live": "Live",
+                "sports": "Sports"
+            },
+            "note": "Choose which sidebar entries to show. Home always stays enabled.",
+            "startup": "This is your selected startup page, so it must remain visible. You can still reorder it.",
+            "apply": "Apply changes (reload YouTube TV)",
+            "reset": "Show all tabs (reset visibility)",
+            "apply_note": "Changes are saved. Select Apply changes to reload YouTube TV and update its sidebar.",
+            "reorder_note": "Use the ↑ and ↓ controls to reorder sections. Search and Home stay in their original positions.",
+            "move_up": "Move up",
+            "move_down": "Move down",
+            "reset_order": "Restore original sidebar order"
+        },
+        "unlock_resolution": {
+            "title": "Unlock Resolution",
+            "description": "Removes monitor resolution cap and allows you to watch videos at any resolution. Relaunch after toggling"
+        },
+        "h264ify": {
+            "title": "Filter Video Codecs",
+            "description": "Codec filtering options. Relaunch after toggling any of the options.",
+            "enable_title": "Enable codec filter (h264ify)",
+            "enable_description": "Enables the codec filter. This can help with performance and battery life on slower devices, but may reduce the available resolutions.",
+            "disable_codec_title": "Disable {codec}",
+            "disable_codec_description": "Block {codec} streams.",
+            "codecs_link": "Blocked codecs"
+        },
+        "block_continue_watching": {
+            "title": "Block Continue Watching",
+            "description": "Blocks the \"Video paused. Continue watching?\" prompt that appears after being idle for a while"
+        },
+        "hardware_decoding": {
+            "title": "Hardware Decoding",
+            "description": "Uses your GPU to decode videos when possible. Disabling this may fix playback issues, but can cause lag depending on your CPU. Relaunch after toggling"
+        },
+        "wayland_hdr": {
+            "title": "Wayland HDR",
+            "description": "Enables HDR when using Wayland, but can cause desaturated colors on unsupported platforms. Relaunch after toggling"
+        },
+        "wayland_refresh_rate": {
+            "title": "Adjust Display Refresh Rate",
+            "description": "Adjust screen refresh rate to avoid judder"
+        },
+        "wayland_refresh_rate_skip_shorts": {
+            "title": "Skip for Shorts",
+            "description": "Do not change display refresh rate when watching YouTube Shorts"
+        },
+        "wayland_refresh_rate_ignore_fractional": {
+            "title": "Ignore Fractional Refresh Rates",
+            "description": "Use only integer refresh rates (120, 100, 60, 50, 24 Hz) to reduce HDMI mode switches"
+        },
+        "wayland_refresh_rate_delay": {
+            "title": "Delay After Refresh Rate Change",
+            "description": "Pause playback until refresh switch actually happens"
+        },
+        "low_memory_mode": {
+            "title": "Low Memory Mode",
+            "description": "Tells YouTube to enable low memory mode, which may improve performance on slower devices at the cost of some visual effects. Relaunch after toggling"
+        },
+        "fullscreen": {
+            "title": "Fullscreen",
+            "description": "Enables fullscreen, and makes VacuumTube always launch in fullscreen"
+        },
+        "no_window_decorations": {
+            "title": "No Window Decorations",
+            "description": "Disables window decorations, including the title bar and window border. Relaunch after toggling"
+        },
+        "keep_on_top": {
+            "title": "Keep on Top",
+            "description": "Enables Keep on Top, and makes VacuumTube launch with the window pinned on top of every other window"
+        },
+        "auto_update": {
+            "title": "Automatic Updates",
+            "description": "Download new versions in the background and install them when VacuumTube closes. When off, you can still check for updates from the About page"
+        },
+        "pause_on_blur": {
+            "title": "Pause on Blur",
+            "description": "Pause current video when VacuumTube loses focus (e.g. tabbing out or minimizing the window)"
+        },
+        "default_guest_mode": {
+            "title": "Default Guest Mode",
+            "description": "Automatically enter guest mode on launch"
+        },
+        "screensaver_enabled": {
+            "title": "Screensaver Dimmer",
+            "description": "Dims the screen after a period of inactivity when menus are idle or video is paused"
+        },
+        "screensaver_timeout": {
+            "title": "Dim After",
+            "description": "How long VacuumTube waits without any input before dimming"
+        },
+        "screensaver_dim_percentage": {
+            "title": "Dimming Level",
+            "description": "How dark the screen gets. 100% turns it fully black"
+        },
+        "scrub_resume": {
+            "title": "Continue after scrubbing",
+            "description": "After scrubbing with left/right the video continues by itself, without pressing OK."
+        },
+        "scrub_resume_delay": {
+            "title": "Continue after",
+            "description": "How long without any input before the video continues after scrubbing."
+        },
+        "pause_hide_bar": {
+            "title": "Hide player bar when paused",
+            "description": "While the video is paused the player bar slides down after a while."
+        },
+        "pause_hide_bar_delay": {
+            "title": "Hide after",
+            "description": "How long without any input before the bar slides down on a paused video."
+        },
+        "features": {
+            "title": "Features",
+            "notice_title": "Not part of the default experience",
+            "notice_description": "These optional features extend VacuumTube beyond the standard TV YouTube experience. Enable them below to acknowledge that they rely on internal YouTube behavior and may change or stop working without notice.",
+            "enable_title": "Enable optional features",
+            "enable_description": "I understand that these features are outside VacuumTube's default experience and may change or break.",
+            "settings": {
+                "music_mode": {
+                    "title": "Music Mode",
+                    "description": "Adds a Music Mode toggle to the video settings menu for audio-only playback using YouTube's native music view."
+                },
+                "remaining_time": {
+                    "title": "Show Remaining Time",
+                    "description": "Displays the remaining video runtime in the player overlay instead of the elapsed time. Takes current playback speed into account. Press R to toggle it for the current video."
+                },
+                "ultrawide": {
+                    "title": "Ultrawide Support",
+                    "description": "Expands the interface to fill ultrawide displays when in fullscreen. May look buggy and weird in some ways."
+                }
+            }
+        },
+        "userstyles": {
+            "title": "Custom CSS (Userstyles)",
+            "description": "Place .css files in the userstyles folder to customize the interface. Changes are applied automatically",
+            "warn_empty": "No userstyles found",
+            "open_folder": "Open Userstyles folder",
+            "enable": "Enable Userstyles",
+            "failed_to_load": "Failed to load userstyles",
+            "manage_link": "Manage userstyles"
+        },
+        "userscripts": {
+            "title": "Custom JS (Userscripts)",
+            "description": "Place .js files in the userscripts folder to run custom scripts before YouTube TV loads. Reload after changing",
+            "warn_empty": "No userscripts found",
+            "open_folder": "Open Userscripts folder",
+            "reload": "Reload to apply changes",
+            "enable": "Enable Userscripts",
+            "failed_to_load": "Failed to load userscripts",
+            "manage_link": "Manage userscripts"
+        },
+        "touch_overlay": {
+            "title": "Touch Overlay",
+            "description": "Enables on-screen touch controls for easier navigation when touch input is detected"
+        },
+        "controller_support": {
+            "title": "Controller Support",
+            "description": "Enables support for game controllers, including navigation and video playback controls. Requires an external controller, such as an Xbox controller"
+        },
+        "remote_keymap": {
+            "title": "Kodi & Remote Keymap",
+            "description": "Enables Kodi-style keyboard shortcuts, media-key chapter jumps, short/long press remapping, and the Remote Keymap Editor",
+            "open_title": "Open Remote Keymap Editor",
+            "open_description": "Remap remote control buttons (short and long press) for playback and menus."
+        },
+        "device_discoverability": {
+            "title": "Device Discoverability",
+            "description": "Allows VacuumTube to be discovered by the YouTube mobile app on devices within the same local network. Relaunch after toggling"
+        },
+        "mac_permissions": {
+            "title": "Permissions",
+            "description": "Manage macOS permissions used by VacuumTube.",
+            "microphone_title": "Microphone",
+            "microphone_description": "Used only when you start YouTube voice search.",
+            "status_label": "Status",
+            "status_loading": "Checking microphone permission...",
+            "request_microphone": "Request Microphone Access",
+            "open_microphone_settings": "Open macOS Microphone Settings",
+            "reset_microphone": "Troubleshooting: Reset Permission Prompt",
+            "relaunch_app": "Relaunch VacuumTube",
+            "restart_required": "Changes made in macOS Settings require relaunching VacuumTube.",
+            "request_granted": "Microphone access is allowed. No permission prompt is needed.",
+            "request_not_determined": "macOS still has not shown a permission prompt. Use Reset Permission Prompt, then try again.",
+            "request_denied_help": "macOS will not show the permission prompt again while access is denied. Turn it on in macOS Settings, then relaunch VacuumTube.",
+            "request_failed": "VacuumTube could not request microphone access. Open macOS Settings and relaunch the app after changing access.",
+            "resetting_microphone": "Resetting the saved macOS microphone decision...",
+            "statuses": {
+                "not-determined": "Not Requested",
+                "granted": "Allowed",
+                "denied": "Denied",
+                "restricted": "Restricted",
+                "unknown": "Unknown",
+                "unsupported": "Unsupported"
+            }
+        },
+        "about": {
+            "title": "About",
+            "description": "YouTube for TV, on your PC",
+            "version": "Version {version}",
+            "platform_label": "Platform",
+            "installation_label": "Installation",
+            "update_method_label": "Update method",
+            "view_github": "View on GitHub",
+            "latest_releases": "Latest releases",
+            "platforms": {
+                "darwin": "macOS",
+                "win32": "Windows",
+                "linux": "Linux"
+            },
+            "architectures": {
+                "arm64": "arm64",
+                "x64": "x64",
+                "ia32": "x86"
+            },
+            "installations": {
+                "application": "Application",
+                "installer": "Installed application",
+                "portable": "Portable application",
+                "flatpak": "Flatpak",
+                "appimage": "AppImage",
+                "package": "System package",
+                "development": "Development build",
+                "unknown": "Unknown"
+            },
+            "update_methods": {
+                "automatic": "Automatic installer",
+                "manual": "Manual download",
+                "flatpak": "Flatpak"
+            },
+            "updates": {
+                "idle_title": "Updates",
+                "idle_detail": "Check whether a newer version of VacuumTube is available.",
+                "check_now": "Check for updates",
+                "checking_title": "Checking for updates…",
+                "checking_detail": "Looking for the newest VacuumTube release.",
+                "checking_button": "Checking…",
+                "current_title": "You’re up to date",
+                "current_detail": "VacuumTube {version} is the newest version available.",
+                "check_again": "Check again",
+                "available_title": "VacuumTube {version} is available",
+                "available_automatic_detail": "Download the update now, then restart VacuumTube when it is ready.",
+                "available_manual_detail": "Download the latest build and replace your current copy.",
+                "download_update": "Download update",
+                "download_latest": "Download latest version",
+                "downloading_title": "Downloading update…",
+                "downloading_detail": "The update is {percent}% downloaded.",
+                "downloading_button": "Downloading… {percent}%",
+                "ready_title": "Update ready to install",
+                "ready_detail": "Restart VacuumTube to install version {version}.",
+                "install_update": "Restart and install",
+                "error_title": "Couldn’t check for updates",
+                "error_detail": "Check your connection and try again, or open the releases page.",
+                "try_again": "Try again",
+                "development_title": "Development build",
+                "development_detail": "Automatic update checks are available in packaged builds.",
+                "unsupported_title": "Update check unavailable",
+                "unsupported_detail": "Use the update method shown below to check for a newer version.",
+                "view_update_source": "View update source",
+                "view_releases": "View latest releases"
+            }
+        },
+        "custom_startup": {
+            "title": "Choose startup menu",
+            "description": "Choose the native YouTube TV menu to show on launch. Available browse menus include News, Podcasts, Sport, Movies & TV and Live.",
+            "destinations": {
+                "home": "Home / Recommended",
+                "subscriptions": "Subscriptions",
+                "library": "Library",
+                "music": "Music",
+                "gaming": "Gaming",
+                "news": "News",
+                "podcasts": "Podcasts",
+                "sports": "Sport",
+                "movies_and_tv": "Movies & TV",
+                "live": "Live"
+            },
+            "note": "Opens the selected native YouTube TV browse menu from the first request, without an extra Home navigation. The five additional menu routes were observed in v0.7.34; availability may vary by account or region. Shorts, Search and Settings are not normal browse feeds, so they are not available here.",
+            "hide_subscriptions_list": "Start Subscriptions with channel list hidden",
+            "hide_subscriptions_note": "The Subscriptions channel list is initialised collapsed. You can still open it with Left. The browse window appears only after its first layout is ready.",
+            "restart": "Restart VacuumTube to apply your choice."
+        },
+        "experimental_instant_menus": {
+            "title": "Experimental Instant Menus (45-second feed cache)",
+            "description": "Reuse recent Home, Subscriptions and Library feed responses in memory when revisiting within 45 seconds. No first-visit speedup; progress may briefly be stale. No disk cache. Disable if menus behave unexpectedly."
+        },
+        "kodi_ui_sounds": {
+            "title": "Kodi UI Sounds",
+            "description": "The original Kodi cursor, click and back sounds in menus. Always silent while a video is open.",
+            "navigation_title": "Navigation",
+            "navigation_description": "Cursor sound on directional remote movement",
+            "select_title": "Enter / Select",
+            "select_description": "Click sound when selecting an item",
+            "back_title": "Back",
+            "back_description": "Back sound when returning to a previous menu",
+            "volume_down": "Volume −5%",
+            "volume_up": "Volume +5%",
+            "volume_current": "Current volume: {0}%"
+        },
+        "subtitle_translation": {
+            "title": "Subtitles",
+            "description": "Look and behaviour of the captions, including auto-translation in the native caption menu.",
+            "desktop_title": "Full YouTube WEB auto-translation languages (156)",
+            "desktop_description": "Show all 156 WEB translation targets in the native YouTube TV captions menu. Enabled by default. Actual translations still require captions supported by YouTube.",
+            "scrollbar_title": "Compact caption-menu scrollbar",
+            "scrollbar_description": "Slim scrollbar in native Captions and Auto-translated captions: Right selects rail; Up/Down pages; hold repeats pages; Left returns to the list. Enabled by default.",
+            "arial_title": "Arial Bold subtitles",
+            "arial_description": "Show native captions in Arial Bold (Liberation Sans Bold if Arial is not installed).",
+            "offset_title": "Move subtitles down",
+            "offset_description": "Shift native captions lower on the screen, in pixels. Takes effect immediately.",
+            "center_title": "Centre subtitles",
+            "center_description": "Centre the native captions horizontally on the video.",
+            "remember_title": "Remember auto-translate language",
+            "remember_description": "Use the auto-translation language you last chose in the caption menu on every video. Pick it once while playing a video, then it is applied to later videos (best effort).",
+            "captions_remember_title": "Remember captions on/off",
+            "captions_remember_description": "If you turned the CC button on, captions are switched on again at the start of every video, even after restarting the app.",
+            "bar_quality": "Quality",
+            "bar_stats": "Stats for nerds",
+            "extra_buttons_title": "Quality and Stats buttons in the player bar",
+            "extra_buttons_description": "Adds Quality and Stats for nerds shortcut buttons next to the CC and Settings buttons.",
+            "bar_offset_title": "Move player bar down",
+            "bar_offset_description": "Shift the player control bar (progress bar and buttons) lower on the screen, in pixels.",
+            "stats_size_title": "Stats for nerds: size",
+            "stats_size_description": "Scale of the Stats for nerds panel. Takes effect immediately.",
+            "stats_opacity_title": "Stats for nerds: opacity",
+            "stats_opacity_description": "Make the Stats for nerds panel more transparent so it covers less of the video.",
+            "stats_width_title": "Stats for nerds: max width",
+            "stats_width_description": "Wrap long lines so the panel is narrower.",
+            "stats_corner_title": "Stats for nerds: position",
+            "stats_corner_description": "Which top corner of the video the panel sits in.",
+            "bar_overlap": "overlaps the recommendations",
+            "px_default": "0 px (default)",
+            "default": "Default",
+            "percent_of_screen": "{value}% of screen",
+            "top_left": "Top left",
+            "top_right": "Top right",
+            "outline_title": "Subtitle outline",
+            "outline_description": "Draws a black outline around the native captions. The value is the thickness as a percentage of the text size. Takes effect immediately.",
+            "outline_off": "Off (YouTube style)",
+            "pages_title": "Subtitle display",
+            "pages_description": "Auto-generated captions normally scroll upward line by line. In page mode the lines fill a page from top to bottom and the whole page is replaced when it is full.",
+            "pages_off": "Scrolling (YouTube style)",
+            "pages_lines": "Pages of {value} lines",
+            "stats_page_title": "Stats for nerds"
+        },
+        "ui_scale": {
+            "title": "Settings window size",
+            "description": "Size of this settings window. Automatic follows the screen width. Reopen the window to apply.",
+            "automatic": "Automatic"
+        }
+    },
+    "sponsorblock": {
+        "sponsor_skipped": "Sponsor skipped",
+        "selfpromo_skipped": "Self Promo skipped",
+        "interaction_skipped": "Interaction skipped",
+        "intro_skipped": "Intro skipped",
+        "outro_skipped": "Outro skipped",
+        "preview_skipped": "Preview skipped",
+        "hook_skipped": "Hook/Greetings skipped",
+        "filler_skipped": "Tangents/Jokes skipped"
+    },
+    "donate_unused": {
+        "setting": {
+            "title": "Donate",
+            "description": "Support VacuumTube's development by making a donation! You can donate by visiting shy.rocks/donate, or by pressing the button below to open the donation page in your browser",
+            "button_label": "Donate"
+        }
+    }
+}

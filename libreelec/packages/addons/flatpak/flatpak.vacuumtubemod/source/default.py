@@ -1,12 +1,17 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026-present Team LibreELEC (https://libreelec.tv)
 
+import hashlib
+import glob
+import json
 import os
+import re
 import shutil
 import subprocess
 import tarfile
 import tempfile
 import urllib.request
+import xml.etree.ElementTree as ET
 
 import externalhelper.utils as eh
 import xbmc
@@ -39,6 +44,8 @@ APP_ASAR_VERSION = '1.3.3'
 LEGACY_RUNTIME_ARCHIVE = 'vacuumtube-mod-runtime-x86_64.tar.gz'
 ELECTRON_RUNTIME_ARCHIVE = 'vacuumtube-mod-electron-x86_64.tar.gz'
 FLATHUB_URL = 'https://dl.flathub.org/repo/flathub.flatpakrepo'
+FFMPEG_PATH = os.path.join(DATA_DIR, 'ffmpeg')
+FFMPEG_DEFAULT_URL = 'https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz'
 
 
 def log(msg: str, level: int = xbmc.LOGINFO) -> None:
@@ -81,7 +88,7 @@ def derive_app_asar_url(release_url: str) -> str:
 
 
 def download_file(url: str, dest_path: str, progress: xbmcgui.DialogProgress, label: str, max_pct: int = 75) -> bool:
-    progress.update(5, f'Downloading {label} from GitHub...\n{url}')
+    progress.update(5, f'Downloading {label}...\n{url}')
     req = urllib.request.Request(
         url,
         headers={'User-Agent': 'LibreELEC-VacuumTubeMod/1.3'},
@@ -336,10 +343,237 @@ def ensure_flatpak_app() -> bool:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+def _sha256(path: str) -> str | None:
+    try:
+        h = hashlib.sha256()
+        with open(path, 'rb') as f:
+            for chunk in iter(lambda: f.read(1 << 20), b''):
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return None
+
+
+def apply_app_overlay() -> None:
+    """Install the bundled app.asar (startup page, sidebar order, 45 s feed cache) into the runtime."""
+    overlay = os.path.join(ADDON_PATH, 'bin', 'app.asar')
+    target = os.path.join(RUNTIME_DIR, 'resources', 'app.asar')
+    if not os.path.isfile(overlay):
+        return
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    if _sha256(overlay) == _sha256(target):
+        return
+    try:
+        backup = target + '.orig'
+        if os.path.isfile(target) and not os.path.isfile(backup):
+            shutil.copyfile(target, backup)
+        shutil.copyfile(overlay, target + '.tmp')
+        os.replace(target + '.tmp', target)
+        log('Installed bundled app.asar overlay')
+    except Exception as exc:
+        log(f'app.asar overlay failed: {exc}', xbmc.LOGERROR)
+        notify_error(f'app.asar overlay failed: {exc}')
+
+
+UI_SOUNDS_DIR = os.path.join(USER_DATA_DIR, 'kodi-ui-sounds')
+# Kodi sounds.xml action -> the three sounds VacuumTube plays (cursor, click, back)
+_UI_SOUND_ACTIONS = (
+    ('cursor.wav', ('left', 'right', 'up', 'down')),
+    ('click.wav', ('select',)),
+    ('back.wav', ('previousmenu', 'parentdir', 'back')),
+)
+
+
+def _active_sound_dir() -> tuple[str, str] | None:
+    """Return (name, directory holding sounds.xml) of the sound pack that Kodi uses, if any."""
+    try:
+        reply = json.loads(
+            xbmc.executeJSONRPC(
+                json.dumps(
+                    {
+                        'jsonrpc': '2.0',
+                        'id': 1,
+                        'method': 'Settings.GetSettingValue',
+                        'params': {'setting': 'lookandfeel.soundskin'},
+                    }
+                )
+            )
+        )
+        value = str(reply.get('result', {}).get('value') or '')
+    except Exception as exc:
+        log(f'Cannot read the Kodi sound pack setting: {exc}', xbmc.LOGWARNING)
+        return None
+    if not value or value.upper() == 'OFF':
+        return None
+    try:
+        if value.upper() == 'SKINDEFAULT':
+            skin = xbmc.getSkinDir()
+            return skin, os.path.join(xbmcaddon.Addon(skin).getAddonInfo('path'), 'sounds')
+        return value, os.path.join(xbmcaddon.Addon(value).getAddonInfo('path'), 'resources')
+    except Exception as exc:
+        log(f'Kodi sound pack {value} is not available: {exc}', xbmc.LOGWARNING)
+        return None
+
+
+def resolve_ui_sounds(sound_dir: str) -> dict[str, str]:
+    """Map cursor.wav / click.wav / back.wav to the pack's files, following its sounds.xml."""
+    found: dict[str, str] = {}
+    try:
+        root = ET.parse(os.path.join(sound_dir, 'sounds.xml')).getroot()
+    except (OSError, ET.ParseError):
+        root = None
+    files: dict[str, str] = {}
+    if root is not None:
+        for action in root.iter('action'):
+            # real packs use <name>left</name><file>x.wav</file> children; accept name="..." as well
+            name_el = action.find('name')
+            name = ((name_el.text if name_el is not None else action.get('name')) or '').strip().lower()
+            file_el = action.find('file')
+            if name and file_el is not None and (file_el.text or '').strip() and name not in files:
+                files[name] = file_el.text.strip()
+    for target, actions in _UI_SOUND_ACTIONS:
+        source = next((files[a] for a in actions if a in files), None)
+        if source:
+            path = os.path.normpath(os.path.join(sound_dir, source))
+            # stay inside the pack folder
+            if path.startswith(os.path.normpath(sound_dir) + os.sep) and path.lower().endswith('.wav') and os.path.isfile(path):
+                found[target] = path
+    return found
+
+
+def sync_ui_sounds() -> None:
+    """Hand the sound pack that Kodi uses to the sandboxed app (it cannot see Kodi's own folders)."""
+    active = _active_sound_dir()
+    if not active:
+        return
+    name, sound_dir = active
+    found = resolve_ui_sounds(sound_dir)
+    if not found:
+        log(f'Sound pack {name} has no usable cursor/click/back WAV files; keeping the default Kodi sounds')
+        return
+    try:
+        os.makedirs(UI_SOUNDS_DIR, exist_ok=True)
+        for target, source in found.items():
+            if _sha256(source) != _sha256(os.path.join(UI_SOUNDS_DIR, target)):
+                shutil.copyfile(source, os.path.join(UI_SOUNDS_DIR, target) + '.tmp')
+                os.replace(os.path.join(UI_SOUNDS_DIR, target) + '.tmp', os.path.join(UI_SOUNDS_DIR, target))
+        log(f'Using Kodi sound pack {name}: {", ".join(sorted(found))}')
+    except OSError as exc:
+        log(f'Could not copy the Kodi sound pack: {exc}', xbmc.LOGWARNING)
+
+
+ELD_GLOB = os.environ.get('VTMOD_ELD_GLOB', '/proc/asound/card*/eld#*')
+
+
+def _eld_channels(text: str, wanted: str) -> int | None:
+    """Highest channel count of one coding type (e.g. 'LPCM', 'AC-3') in an ELD dump; None if invalid / not listed."""
+    if not re.search(r'eld_valid\s+1', text):
+        return None
+    best = None
+    coding = None
+    for line in text.splitlines():
+        m = re.match(r'\s*sad\d+_coding_type\s+\[0x[0-9a-fA-F]+\]\s+(\S+)', line)
+        if m:
+            coding = m.group(1)
+            continue
+        m = re.match(r'\s*sad\d+_channels\s+(\d+)', line)
+        if m and coding == wanted:
+            n = int(m.group(1))
+            best = n if best is None else max(best, n)
+    return best
+
+
+def update_display_info(settings) -> None:
+    """Tell the settings dialog whether the display needs the 5.1 workarounds (the audio category is hidden otherwise)."""
+    pcm = ac3 = None
+    for path in glob.glob(ELD_GLOB):
+        try:
+            with open(path, encoding='utf-8', errors='replace') as f:
+                text = f.read()
+        except OSError:
+            continue
+        for wanted in ('LPCM', 'AC-3'):
+            n = _eld_channels(text, wanted)
+            if n is not None:
+                if wanted == 'LPCM':
+                    pcm = n if pcm is None else max(pcm, n)
+                else:
+                    ac3 = n if ac3 is None else max(ac3, n)
+    if pcm is None:
+        log('Display: no valid ELD found, audio settings unchanged')
+        return
+    limited = pcm < 6
+    settings.setBool('pcm_limited', limited)
+    log(f'Display: LPCM max {pcm} ch, AC-3 max {ac3 if ac3 is not None else "none"} ch -> '
+        f'audio settings {"shown" if limited else "hidden"}')
+
+
+def _ffmpeg_has_ac3(path: str) -> bool:
+    try:
+        res = subprocess.run([path, '-hide_banner', '-encoders'], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return res.returncode == 0 and ' ac3 ' in res.stdout
+
+
+def ensure_ffmpeg(settings) -> None:
+    """AC-3 output needs an ffmpeg with the AC-3 encoder. Use /storage/ffmpeg or our own copy; download the latter once."""
+    if not settings.getBool('pcm_limited') or settings.getInt('audio_mode') != 1:
+        return
+    if os.access('/storage/ffmpeg', os.X_OK) or (os.access(FFMPEG_PATH, os.X_OK) and _ffmpeg_has_ac3(FFMPEG_PATH)):
+        return
+    url = settings.getString('ffmpeg_url').strip() or FFMPEG_DEFAULT_URL
+    progress = xbmcgui.DialogProgress()
+    progress.create(ADDON_NAME, 'Downloading ffmpeg (needed for the Dolby Digital output)...')
+    temp_archive = ''
+    temp_bin = FFMPEG_PATH + '.tmp'
+    ok = False
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        fd, temp_archive = tempfile.mkstemp(prefix='ffmpeg-', suffix='.tar.xz', dir=DATA_DIR)
+        os.close(fd)
+        if not download_file(url, temp_archive, progress, 'ffmpeg', max_pct=80):
+            return
+        progress.update(85, 'Unpacking ffmpeg...')
+        with tarfile.open(temp_archive, 'r:xz') as tar:
+            member = None
+            for m in tar:
+                if m.isfile() and os.path.basename(m.name) == 'ffmpeg':
+                    member = m
+                    break
+            if member is None:
+                raise RuntimeError('no ffmpeg binary in the archive')
+            with tar.extractfile(member) as src, open(temp_bin, 'wb') as dst:
+                shutil.copyfileobj(src, dst)
+        os.chmod(temp_bin, 0o755)
+        if not _ffmpeg_has_ac3(temp_bin):
+            raise RuntimeError('the downloaded ffmpeg has no AC-3 encoder')
+        os.replace(temp_bin, FFMPEG_PATH)
+        ok = True
+        log(f'ffmpeg installed to {FFMPEG_PATH}')
+    except Exception as exc:  # network, disk, archive problems: the add-on keeps working with the stereo downmix
+        log(f'Could not set up ffmpeg: {exc}', xbmc.LOGWARNING)
+        notify_error('ffmpeg download failed, using the stereo downmix')
+    finally:
+        progress.close()
+        for leftover in (temp_archive, temp_bin):
+            if leftover and os.path.exists(leftover):
+                try:
+                    os.remove(leftover)
+                except OSError:
+                    pass
+        if not ok and os.path.exists(FFMPEG_PATH) and not _ffmpeg_has_ac3(FFMPEG_PATH):
+            try:
+                os.remove(FFMPEG_PATH)
+            except OSError:
+                pass
+
+
 def main() -> None:
     os.makedirs(USER_DATA_DIR, exist_ok=True)
     settings = ADDON.getSettings()
     migrate_legacy_settings(settings)
+    update_display_info(settings)
     force = settings.getBool('force_reinstall')
 
     # Migrate pre-1.3.0 installs (which already have the Electron 44.5.1 runtime)
@@ -352,10 +586,18 @@ def main() -> None:
         if not install_runtime():
             return
 
-    app_outdated = read_version_file(APP_VERSION_FILE) != APP_ASAR_VERSION
-    if force or not os.path.isfile(APP_ASAR_PATH) or app_outdated:
-        if not install_app_asar():
-            return
+    # This build ships its own app.asar (upstream app bundle plus the extra features): install it from the
+    # add-on, so nothing has to be downloaded; the upstream download is only the fallback without a bundled file.
+    if os.path.isfile(os.path.join(ADDON_PATH, 'bin', 'app.asar')):
+        apply_app_overlay()
+        write_version_file(APP_VERSION_FILE, APP_ASAR_VERSION)
+    else:
+        app_outdated = read_version_file(APP_VERSION_FILE) != APP_ASAR_VERSION
+        if force or not os.path.isfile(APP_ASAR_PATH) or app_outdated:
+            if not install_app_asar():
+                return
+    sync_ui_sounds()
+    ensure_ffmpeg(settings)
 
     if force:
         settings.setBool('force_reinstall', False)

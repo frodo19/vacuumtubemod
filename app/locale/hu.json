@@ -1,0 +1,481 @@
+{
+    "general": {
+        "stat_date": "Dátum / Idő",
+        "stat_cpu": "CPU használat",
+        "stat_ram": "RAM használat",
+        "stat_temp": "CPU Hőmérséklet",
+        "video_copied": "A videó linkje a vágólapra másolva",
+        "dislikes": "Nem tetszik",
+        "steam_controller_notice": "A külső vezérlő nem található? Próbáld ki a steamdeck-input-disabler bővítményt a Deckyből.",
+        "encryption_error": {
+            "title": "Hiba történt",
+            "text": "A videót nem sikerült dekódolni. A filmeket a VacuumTube a titkosítás miatt nem támogatja. Ha ez más videóknál is előfordul, jelentkezz be, vagy válts fiókot.",
+            "switch_accounts": "Fiókváltás",
+            "okay": "Rendben"
+        }
+    },
+    "settings": {
+        "generic": {
+            "title": "Beállítások",
+            "description": "Megnyitja a VacuumTube beállításait. Bárhol elérheted a billentyűzeten a Ctrl+O megnyomásával",
+            "button_label": "VacuumTube beállítások megnyitása",
+            "hint": "Navigálj a nyílgombokkal",
+            "option_count": "{count} beállítás",
+            "translate": "Segíts lefordítani a VacuumTube-ot ({language})",
+            "ratio": "{on} / {total}"
+        },
+        "categories": {
+            "general": {
+                "title": "Általános",
+                "description": "Hogyan viselkedik a VacuumTube ablaka."
+            },
+            "playback": {
+                "title": "Lejátszás",
+                "description": "Mit és hogyan játsszon le a lejátszó."
+            },
+            "appearance": {
+                "title": "Megjelenés",
+                "description": "Mit mutasson a felület, és hogyan nézzen ki."
+            },
+            "controls": {
+                "title": "Vezérlés és eszközök",
+                "description": "Beviteli módok és csatlakoztatott eszközök."
+            },
+            "advanced": {
+                "title": "Speciális",
+                "description": "Teljesítmény-beállítások és opcionális funkciók."
+            }
+        },
+        "sections": {
+            "window": "Ablak",
+            "behavior": "Viselkedés",
+            "updates": "Frissítések",
+            "content": "Tartalom",
+            "quality": "Minőség és kompatibilitás",
+            "interface": "Felület",
+            "userstyles": "Egyéni CSS",
+            "input": "Bevitel",
+            "devices": "Eszközök",
+            "performance": "Teljesítmény",
+            "experimental": "Kísérleti",
+            "subtitles": "Feliratok",
+            "player": "Lejátszó"
+        },
+        "adblock": {
+            "title": "Hirdetések blokkolása",
+            "description": "Zökkenőmentesen blokkolja a videó- és a hírfolyam-hirdetéseket, a YouTube blokkolóellenes módszereitől függetlenül"
+        },
+        "sponsorblock": {
+            "title": "SponsorBlock",
+            "description": "Átugorja a YouTube-videók szponzorált szakaszait egy közösségi adatbázis alapján",
+            "categories_link": "Átugrandó szakaszok",
+            "categories": {
+                "sponsor": {
+                    "name": "Szponzor",
+                    "description": "Fizetett reklám, fizetett ajánlás és közvetlen hirdetés. Nem vonatkozik a saját reklámra, sem az ingyenes ajánlásra, amellyel a készítő valamit vagy valakit szívből ajánl."
+                },
+                "selfpromo": {
+                    "name": "Nem fizetett / saját reklám",
+                    "description": "Hasonló a szponzorhoz, de nem fizetett vagy saját reklám. Ide tartoznak a termékek, az adománygyűjtés és az együttműködő partnerek bemutatása."
+                },
+                "interaction": {
+                    "name": "Interakciós emlékeztető (feliratkozás)",
+                    "description": "Rövid emlékeztető a tartalom közepén, hogy kedveld, iratkozz fel vagy kövesd a készítőt. Ha hosszú vagy valami konkrétról szól, inkább a saját reklám kategóriába tartozik."
+                },
+                "intro": {
+                    "name": "Szünet / intro animáció",
+                    "description": "Tényleges tartalom nélküli szakasz: szünet, állókép vagy ismétlődő animáció. Információt tartalmazó átmenetekre nem használható."
+                },
+                "outro": {
+                    "name": "Végkártyák / stáblista",
+                    "description": "A stáblista vagy a YouTube végkártyáinak megjelenése. Információt tartalmazó zárásra nem használható."
+                },
+                "preview": {
+                    "name": "Előzetes / összefoglaló",
+                    "description": "Klipek gyűjteménye, amely a videó vagy a sorozat következő részeinek tartalmát mutatja, vagy olyan összefoglaló, ahol minden információ később megismétlődik."
+                },
+                "hook": {
+                    "name": "Felvezetés / üdvözlés",
+                    "description": "A következő videó narrált előzetese, üdvözlés és búcsú. Információt tartalmazó zárást nem szabad átugrani."
+                },
+                "filler": {
+                    "name": "Kitérők / viccek",
+                    "description": "Kitérő jelenetek vagy viccek, amelyek nem szükségesek a videó fő tartalmának megértéséhez. Nem tartalmazhat kontextust vagy háttérinformációt adó részeket. Nagyon agresszív kategória, arra az esetre, ha nincs kedved a szórakozáshoz."
+                }
+            }
+        },
+        "dearrow": {
+            "title": "DeArrow",
+            "description": "A címeket és a bélyegképeket pontosabb, kevésbé szenzációhajhász változatokra cseréli egy nyilvános, közösségi adatbázisból. Lassítja a betöltést, mert az adatokat a szerverről kell lekérnie"
+        },
+        "dislikes": {
+            "title": "Nem tetszik számláló visszaállítása",
+            "description": "A Return YouTube Dislike API (returnyoutubedislike.com) közösségi adataival mutatja a becsült nem tetszik számot. Lassítja a videó betöltését, mert az adatokat a szerverről kell lekérnie"
+        },
+        "remove_super_resolution": {
+            "title": "Szuperfelbontás eltávolítása",
+            "description": "Eltávolítja a „Szuperfelbontás” (MI-vel felskálázott) minőségeket az alacsony minőségű videókról"
+        },
+        "hide_shorts": {
+            "title": "Shorts elrejtése",
+            "description": "Elrejti a YouTube Shorts videókat a főoldalról"
+        },
+        "guide_tabs": {
+            "title": "Oldalsáv testreszabása",
+            "description": "Az eredeti YouTube TV oldalsáv részeinek megjelenítése, elrejtése és átrendezése.",
+            "tabs": {
+                "search": "Keresés",
+                "shorts": "Shorts",
+                "subscriptions": "Feliratkozások",
+                "library": "Könyvtár",
+                "gaming": "Játék",
+                "music": "Zene",
+                "news": "Hírek",
+                "podcasts": "Podcastok",
+                "movies_and_tv": "Filmek és TV",
+                "live": "Élő",
+                "sports": "Sport"
+            },
+            "note": "Válaszd ki, mely oldalsáv-elemek jelenjenek meg. A Kezdőlap mindig bekapcsolva marad.",
+            "startup": "Ez a kiválasztott indítóoldalad, ezért látszania kell. Átrendezheted.",
+            "apply": "Módosítások alkalmazása (a YouTube TV újratöltése)",
+            "reset": "Minden fül megjelenítése (láthatóság alaphelyzetbe)",
+            "apply_note": "A módosítások mentve. Válaszd a Módosítások alkalmazása gombot a YouTube TV újratöltéséhez és az oldalsáv frissítéséhez.",
+            "reorder_note": "A ↑ és ↓ vezérlőkkel rendezheted át a részeket. A Keresés és a Kezdőlap az eredeti helyén marad.",
+            "move_up": "Mozgatás felfelé",
+            "move_down": "Mozgatás lefelé",
+            "reset_order": "Eredeti oldalsáv-sorrend visszaállítása"
+        },
+        "unlock_resolution": {
+            "title": "Felbontás feloldása",
+            "description": "Eltávolítja a monitor felbontási korlátját, így bármilyen felbontásban nézhetsz videókat. Átkapcsolás után indítsd újra"
+        },
+        "h264ify": {
+            "title": "Videokodekek szűrése",
+            "description": "Kodekszűrési beállítások. Bármelyik átkapcsolása után indítsd újra.",
+            "enable_title": "Kodekszűrő bekapcsolása (h264ify)",
+            "enable_description": "Bekapcsolja a kodekszűrőt. Lassabb eszközökön javíthatja a teljesítményt és az akkumulátor-üzemidőt, de csökkentheti az elérhető felbontásokat.",
+            "disable_codec_title": "{codec} letiltása",
+            "disable_codec_description": "A {codec} adatfolyamok blokkolása.",
+            "codecs_link": "Blokkolt kodekek"
+        },
+        "block_continue_watching": {
+            "title": "„Nézed még?” kérdés blokkolása",
+            "description": "Blokkolja a „A videó szünetel. Folytatod a nézést?” üzenetet, amely egy ideig tartó tétlenség után jelenik meg"
+        },
+        "hardware_decoding": {
+            "title": "Hardveres dekódolás",
+            "description": "Ha lehet, a videókártyával dekódolja a videókat. A kikapcsolása megoldhat lejátszási hibákat, de a processzortól függően lassulást okozhat. Átkapcsolás után indítsd újra"
+        },
+        "wayland_hdr": {
+            "title": "Wayland HDR",
+            "description": "Bekapcsolja a HDR-t Wayland használatakor, de nem támogatott platformokon színtelített megjelenést okozhat. Átkapcsolás után indítsd újra"
+        },
+        "wayland_refresh_rate": {
+            "title": "Képfrissítési frekvencia igazítása",
+            "description": "A képernyő frissítési frekvenciáját a videóhoz igazítja a szaggatás elkerülésére"
+        },
+        "wayland_refresh_rate_skip_shorts": {
+            "title": "Kihagyás Shortsnál",
+            "description": "Ne váltson frissítési frekvenciát a YouTube Shorts nézésekor"
+        },
+        "wayland_refresh_rate_delay": {
+            "title": "Késleltetés a frekvenciaváltás után",
+            "description": "A lejátszás szünetel, amíg a frekvenciaváltás ténylegesen meg nem történik"
+        },
+        "low_memory_mode": {
+            "title": "Alacsony memóriahasználati mód",
+            "description": "Megkéri a YouTube-ot, hogy kapcsolja be az alacsony memóriahasználati módot, ami lassabb eszközökön javíthat a teljesítményen néhány vizuális effekt árán. Átkapcsolás után indítsd újra"
+        },
+        "fullscreen": {
+            "title": "Teljes képernyő",
+            "description": "Bekapcsolja a teljes képernyőt, és a VacuumTube mindig teljes képernyőn indul"
+        },
+        "no_window_decorations": {
+            "title": "Ablakkeret nélkül",
+            "description": "Kikapcsolja az ablakdíszítést, beleértve a címsort és az ablakkeretet. Átkapcsolás után indítsd újra"
+        },
+        "keep_on_top": {
+            "title": "Mindig felül",
+            "description": "Bekapcsolja a Mindig felül módot, és a VacuumTube az összes többi ablak fölé rögzítve indul"
+        },
+        "auto_update": {
+            "title": "Automatikus frissítések",
+            "description": "Az új verziókat a háttérben tölti le, és a VacuumTube bezárásakor telepíti. Kikapcsolt állapotban a Névjegy oldalon továbbra is kereshetsz frissítést"
+        },
+        "pause_on_blur": {
+            "title": "Szünet fókuszvesztéskor",
+            "description": "Szünetelteti a videót, ha a VacuumTube elveszíti a fókuszt (például másik ablakra váltasz, vagy az ablakot minimalizálod)"
+        },
+        "default_guest_mode": {
+            "title": "Alapértelmezett vendég mód",
+            "description": "Indításkor automatikusan vendég módba lép"
+        },
+        "screensaver_enabled": {
+            "title": "Képernyővédő elsötétítés",
+            "description": "Egy tétlen időszak után elsötétíti a képernyőt, ha a menük tétlenek vagy a videó szünetel"
+        },
+        "screensaver_timeout": {
+            "title": "Elsötétítés ennyi idő után",
+            "description": "Mennyi ideig vár a VacuumTube bevitel nélkül az elsötétítés előtt"
+        },
+        "screensaver_dim_percentage": {
+            "title": "Elsötétítés mértéke",
+            "description": "Mennyire sötétedjen el a képernyő. A 100% teljesen feketére sötétít"
+        },
+        "scrub_resume": {
+            "title": "Folytatás tekerés után",
+            "description": "Balra/jobbra tekerés után a videó magától folytatódik, nem kell megnyomni az OK-t."
+        },
+        "scrub_resume_delay": {
+            "title": "Folytatás ennyi idő után",
+            "description": "Mennyi bevitel nélküli idő után folytatódjon a videó tekerés után."
+        },
+        "pause_hide_bar": {
+            "title": "Sáv elrejtése megállításkor",
+            "description": "Megállított videónál a folyamatjelző sáv egy idő után lecsúszik."
+        },
+        "pause_hide_bar_delay": {
+            "title": "Elrejtés ennyi idő után",
+            "description": "Mennyi bevitel nélküli idő után csússzon le a sáv megállított videónál."
+        },
+        "features": {
+            "title": "Funkciók",
+            "notice_title": "Nem része az alapélménynek",
+            "notice_description": "Ezek az opcionális funkciók a szokásos TV-s YouTube-élményen túlmutatnak. Az alábbi bekapcsolással tudomásul veszed, hogy a YouTube belső működésére támaszkodnak, és előzetes értesítés nélkül megváltozhatnak vagy leállhatnak.",
+            "enable_title": "Opcionális funkciók bekapcsolása",
+            "enable_description": "Tudomásul veszem, hogy ezek a funkciók a VacuumTube alapélményén kívül esnek, és megváltozhatnak vagy elromolhatnak.",
+            "settings": {
+                "music_mode": {
+                    "title": "Zenei mód",
+                    "description": "Zenei mód kapcsolót ad a videó beállítási menühöz, amely a YouTube natív zenei nézetével csak hangot játszik le."
+                },
+                "remaining_time": {
+                    "title": "Hátralévő idő mutatása",
+                    "description": "A lejátszó fedvényében az eltelt idő helyett a videó hátralévő hosszát mutatja. Figyelembe veszi az aktuális lejátszási sebességet. Az R billentyűvel kapcsolhatod az aktuális videóra."
+                },
+                "ultrawide": {
+                    "title": "Ultraszéles támogatás",
+                    "description": "Teljes képernyőn kitölti az ultraszéles kijelzőket. Néhol hibásnak vagy furcsának tűnhet."
+                }
+            }
+        },
+        "userstyles": {
+            "title": "Egyéni CSS (Userstyles)",
+            "description": "Tegyél .css fájlokat a userstyles mappába a felület testreszabásához. A módosítások automatikusan érvénybe lépnek",
+            "warn_empty": "Nem található userstyle",
+            "open_folder": "Userstyles mappa megnyitása",
+            "enable": "Userstyles bekapcsolása",
+            "failed_to_load": "A userstyles betöltése nem sikerült",
+            "manage_link": "Userstyles kezelése"
+        },
+        "touch_overlay": {
+            "title": "Érintőfelület",
+            "description": "Képernyőn megjelenő érintésvezérlést kapcsol be a könnyebb navigációhoz, ha érintéses bevitelt észlel"
+        },
+        "controller_support": {
+            "title": "Kontroller támogatás",
+            "description": "Támogatást ad a játékvezérlőkhöz, beleértve a navigációt és a videólejátszás vezérlését. Külső vezérlő kell hozzá, például Xbox kontroller"
+        },
+        "device_discoverability": {
+            "title": "Eszköz felfedezhetősége",
+            "description": "Lehetővé teszi, hogy a YouTube mobilalkalmazás megtalálja a VacuumTube-ot ugyanazon a helyi hálózaton. Átkapcsolás után indítsd újra"
+        },
+        "mac_permissions": {
+            "title": "Engedélyek",
+            "description": "A VacuumTube által használt macOS-engedélyek kezelése.",
+            "microphone_title": "Mikrofon",
+            "microphone_description": "Csak a YouTube hangalapú keresésének indításakor használja.",
+            "status_label": "Állapot",
+            "status_loading": "Mikrofonengedély ellenőrzése...",
+            "request_microphone": "Mikrofonhozzáférés kérése",
+            "open_microphone_settings": "macOS mikrofonbeállítások megnyitása",
+            "reset_microphone": "Hibaelhárítás: engedélykérés alaphelyzetbe",
+            "relaunch_app": "VacuumTube újraindítása",
+            "restart_required": "A macOS beállításaiban végzett módosításokhoz újra kell indítani a VacuumTube-ot.",
+            "request_granted": "A mikrofonhozzáférés engedélyezve van. Nincs szükség engedélykérésre.",
+            "request_not_determined": "A macOS még nem mutatott engedélykérést. Használd az Engedélykérés alaphelyzetbe gombot, majd próbáld újra.",
+            "request_denied_help": "A macOS nem mutatja újra az engedélykérést, amíg a hozzáférés tiltott. Kapcsold be a macOS beállításaiban, majd indítsd újra a VacuumTube-ot.",
+            "request_failed": "A VacuumTube nem tudott mikrofonhozzáférést kérni. Nyisd meg a macOS beállításait, és a hozzáférés módosítása után indítsd újra az alkalmazást.",
+            "resetting_microphone": "A mentett macOS mikrofon-döntés visszaállítása...",
+            "statuses": {
+                "not-determined": "Nincs kérve",
+                "granted": "Engedélyezve",
+                "denied": "Megtagadva",
+                "restricted": "Korlátozott",
+                "unknown": "Ismeretlen",
+                "unsupported": "Nem támogatott"
+            }
+        },
+        "about": {
+            "title": "Névjegy",
+            "description": "YouTube TV-hez, a számítógépeden",
+            "version": "{version}. verzió",
+            "platform_label": "Platform",
+            "installation_label": "Telepítés",
+            "update_method_label": "Frissítési mód",
+            "view_github": "Megtekintés a GitHubon",
+            "latest_releases": "Legfrissebb kiadások",
+            "platforms": {
+                "darwin": "macOS",
+                "win32": "Windows",
+                "linux": "Linux"
+            },
+            "architectures": {
+                "arm64": "arm64",
+                "x64": "x64",
+                "ia32": "x86"
+            },
+            "installations": {
+                "application": "Alkalmazás",
+                "installer": "Telepített alkalmazás",
+                "portable": "Hordozható alkalmazás",
+                "flatpak": "Flatpak",
+                "appimage": "AppImage",
+                "package": "Rendszercsomag",
+                "development": "Fejlesztői build",
+                "unknown": "Ismeretlen"
+            },
+            "update_methods": {
+                "automatic": "Automatikus telepítő",
+                "manual": "Kézi letöltés",
+                "flatpak": "Flatpak"
+            },
+            "updates": {
+                "idle_title": "Frissítések",
+                "idle_detail": "Ellenőrzi, hogy elérhető-e újabb VacuumTube-verzió.",
+                "check_now": "Frissítések keresése",
+                "checking_title": "Frissítések keresése…",
+                "checking_detail": "A legújabb VacuumTube-kiadás keresése.",
+                "checking_button": "Keresés…",
+                "current_title": "Naprakész vagy",
+                "current_detail": "A VacuumTube {version} a legújabb elérhető verzió.",
+                "check_again": "Újabb keresés",
+                "available_title": "Elérhető a VacuumTube {version}",
+                "available_automatic_detail": "Töltsd le a frissítést, majd indítsd újra a VacuumTube-ot, ha elkészült.",
+                "available_manual_detail": "Töltsd le a legújabb buildet, és cseréld le a jelenlegi példányt.",
+                "download_update": "Frissítés letöltése",
+                "download_latest": "Legújabb verzió letöltése",
+                "downloading_title": "Frissítés letöltése…",
+                "downloading_detail": "A frissítés {percent}%-a letöltve.",
+                "downloading_button": "Letöltés… {percent}%",
+                "ready_title": "A frissítés telepítésre kész",
+                "ready_detail": "Indítsd újra a VacuumTube-ot a(z) {version} verzió telepítéséhez.",
+                "install_update": "Újraindítás és telepítés",
+                "error_title": "A frissítések keresése nem sikerült",
+                "error_detail": "Ellenőrizd a kapcsolatot, és próbáld újra, vagy nyisd meg a kiadások oldalát.",
+                "try_again": "Újra",
+                "development_title": "Fejlesztői build",
+                "development_detail": "Az automatikus frissítéskeresés csomagolt buildekben érhető el.",
+                "unsupported_title": "A frissítéskeresés nem érhető el",
+                "unsupported_detail": "Az alább látható frissítési móddal ellenőrizheted az újabb verziót.",
+                "view_update_source": "Frissítési forrás megtekintése",
+                "view_releases": "Legfrissebb kiadások megtekintése"
+            }
+        },
+        "custom_startup": {
+            "title": "Indítómenü kiválasztása",
+            "description": "Válaszd ki, melyik natív YouTube TV menü jelenjen meg induláskor. Az elérhető böngészőmenük: Hírek, Podcastok, Sport, Filmek és TV, Élő.",
+            "destinations": {
+                "home": "Kezdőlap / Ajánlott",
+                "subscriptions": "Feliratkozások",
+                "library": "Könyvtár",
+                "music": "Zene",
+                "gaming": "Játék",
+                "news": "Hírek",
+                "podcasts": "Podcastok",
+                "sports": "Sport",
+                "movies_and_tv": "Filmek és TV",
+                "live": "Élő"
+            },
+            "note": "A kiválasztott natív YouTube TV böngészőmenüt az első kéréstől kezdve nyitja meg, extra Kezdőlap-navigáció nélkül. Az öt további menüútvonalat a v0.7.34-ben figyelték meg, az elérhetőség fiókonként vagy régiónként eltérhet. A Shorts, a Keresés és a Beállítások nem szokásos böngészési hírfolyamok, ezért itt nem érhetők el.",
+            "hide_subscriptions_list": "Feliratkozások indítása elrejtett csatornalistával",
+            "hide_subscriptions_note": "A Feliratkozások csatornalistája összecsukva indul. Balra gombbal továbbra is megnyithatod. A böngészőablak csak az első elrendezés elkészülte után jelenik meg.",
+            "restart": "A választás érvénybe lépéséhez indítsd újra a VacuumTube-ot."
+        },
+        "experimental_instant_menus": {
+            "title": "Kísérleti azonnali menük (45 másodperces hírfolyam-gyorsítótár)",
+            "description": "A friss Kezdőlap, Feliratkozások és Könyvtár hírfolyam-válaszokat a memóriában újra felhasználja, ha 45 másodpercen belül térsz vissza. Az első látogatást nem gyorsítja, és a haladás kis időre elavult lehet. Nincs lemezes gyorsítótár. Kapcsold ki, ha a menük szokatlanul viselkednek."
+        },
+        "kodi_ui_sounds": {
+            "title": "Kodi UI hangok",
+            "description": "Az eredeti Kodi kurzor-, kattintás- és vissza-hangok a menükben. Videó közben mindig néma.",
+            "navigation_title": "Navigáció",
+            "navigation_description": "Kurzorhang a távirányító iránygombjaira",
+            "select_title": "Enter / Kiválasztás",
+            "select_description": "Kattintás-hang elem kiválasztásakor",
+            "back_title": "Vissza",
+            "back_description": "Vissza-hang az előző menübe lépéskor",
+            "volume_down": "Hangerő −5%",
+            "volume_up": "Hangerő +5%",
+            "volume_current": "Jelenlegi hangerő: {0}%"
+        },
+        "subtitle_translation": {
+            "title": "Feliratok",
+            "description": "A feliratok kinézete és működése, a natív felirat-menü automatikus fordításával együtt.",
+            "desktop_title": "Teljes YouTube WEB automatikus fordítási nyelvlista (156)",
+            "desktop_description": "Mind a 156 WEB fordítási célnyelvet megmutatja a natív YouTube TV feliratmenüben. Alapból bekapcsolt. A tényleges fordításhoz továbbra is a YouTube által támogatott feliratra van szükség.",
+            "scrollbar_title": "Kompakt görgetősáv a feliratmenüben",
+            "scrollbar_description": "Vékony görgetősáv a natív Feliratok és az Automatikusan fordított feliratok menüben: a Jobbra kijelöli a sávot, a Fel/Le lapoz, a tartott gomb ismétli a lapozást, a Balra visszatér a listához. Alapból bekapcsolt.",
+            "arial_title": "Arial Bold feliratok",
+            "arial_description": "A natív feliratokat Arial Bold betűvel mutatja (Liberation Sans Bold, ha az Arial nincs telepítve).",
+            "offset_title": "Feliratok lejjebb tolása",
+            "offset_description": "A natív feliratokat lejjebb tolja a képernyőn, képpontban megadva. Azonnal érvénybe lép.",
+            "center_title": "Feliratok középre igazítása",
+            "center_description": "A natív feliratokat vízszintesen a videó közepére igazítja.",
+            "remember_title": "Az automatikus fordítás nyelvének megjegyzése",
+            "remember_description": "Minden videónál az utoljára a feliratmenüben választott automatikus fordítási nyelvet használja. Egyszer válaszd ki lejátszás közben, utána a későbbi videókra is érvényes (a lehető legjobb megoldás).",
+            "captions_remember_title": "Felirat be/ki megjegyzése",
+            "captions_remember_description": "Ha bekapcsoltad a CC gombot, a felirat minden videó elején újra bekapcsol, az alkalmazás újraindítása után is.",
+            "bar_quality": "Minőség",
+            "bar_stats": "Statisztikák",
+            "extra_buttons_title": "Minőség és Statisztika gombok a lejátszósávban",
+            "extra_buttons_description": "Minőség és Stats for nerds (statisztika) gyorsgombokat ad a CC és a Beállítások gomb mellé.",
+            "bar_offset_title": "Lejátszósáv lejjebb tolása",
+            "bar_offset_description": "A lejátszó vezérlősávját (haladási csík és gombok) lejjebb tolja a képernyőn, képpontban megadva.",
+            "stats_size_title": "Stats for nerds: méret",
+            "stats_size_description": "A Stats for nerds panel mérete. Azonnal érvénybe lép.",
+            "stats_opacity_title": "Stats for nerds: átlátszóság",
+            "stats_opacity_description": "Átlátszóbbá teszi a Stats for nerds panelt, hogy kevesebbet takarjon a videóból.",
+            "stats_width_title": "Stats for nerds: maximális szélesség",
+            "stats_width_description": "A hosszú sorokat tördeli, így a panel keskenyebb lesz.",
+            "stats_corner_title": "Stats for nerds: pozíció",
+            "stats_corner_description": "A videó melyik felső sarkában legyen a panel.",
+            "bar_overlap": "az ajánlóra lóg",
+            "px_default": "0 px (alapértelmezett)",
+            "default": "Alapértelmezett",
+            "percent_of_screen": "A képernyő {value}%-a",
+            "top_left": "Bal felső sarok",
+            "top_right": "Jobb felső sarok",
+            "outline_title": "Felirat körvonala",
+            "outline_description": "Fekete körvonalat rajzol a natív feliratok köré. Az érték a vastagság a betűméret százalékában. Azonnal érvénybe lép.",
+            "outline_off": "Ki (YouTube stílus)",
+            "pages_title": "Felirat megjelenítése",
+            "pages_description": "Az automatikus feliratok alapból soronként görögnek felfelé. Oldalas módban a sorok fentről lefelé töltik meg az oldalt, és ha megtelt, az egész oldal egyszerre cserélődik.",
+            "pages_off": "Görgetve (YouTube módon)",
+            "pages_lines": "{value} soros oldalak",
+            "stats_page_title": "Stats for nerds"
+        },
+        "ui_scale": {
+            "title": "Beállítóablak mérete",
+            "description": "A beállítóablak mérete. Az Automatikus a képernyő szélességét követi. A módosítás az ablak újranyitásakor lép életbe.",
+            "automatic": "Automatikus"
+        },
+        "remote_keymap": {
+            "title": "Kodi és távirányító billentyűkiosztás",
+            "description": "Kodi-szerű billentyűparancsokat, médiagombos fejezetugrást, rövid/hosszú nyomás átképezést és a távirányító-szerkesztőt kapcsolja be",
+            "open_title": "Távirányító-szerkesztő megnyitása",
+            "open_description": "A távirányító gombjainak átképezése (rövid és hosszú nyomás) lejátszáshoz és menükhöz."
+        }
+    },
+    "sponsorblock": {
+        "sponsor_skipped": "Szponzor átugorva",
+        "selfpromo_skipped": "Saját reklám átugorva",
+        "interaction_skipped": "Interakció átugorva",
+        "intro_skipped": "Intro átugorva",
+        "outro_skipped": "Outro átugorva",
+        "preview_skipped": "Előzetes átugorva",
+        "hook_skipped": "Felvezetés / üdvözlés átugorva",
+        "filler_skipped": "Kitérők / viccek átugorva"
+    }
+}

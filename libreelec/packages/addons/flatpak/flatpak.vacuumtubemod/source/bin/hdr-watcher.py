@@ -6,8 +6,10 @@ import glob
 import json
 import os
 import re
+import signal
 import socket
 import subprocess
+import sys
 import time
 
 STATE = os.environ.get(
@@ -86,8 +88,245 @@ def parse_state() -> tuple[str, str | None, int]:
         return 'srgb', None, 2
 
 
+_ELD_NOTED: int | None = None
+_FORCE_2CH = False  # the downmix sink could not be set up -> stay on plain 2ch
+
+
+def parse_eld_channels(text: str, wanted: str) -> int | None:
+    """Highest channel count of the short audio descriptors of one coding type (e.g. 'LPCM', 'AC-3'), None if
+    the ELD is not valid or lists none."""
+    if not re.search(r'eld_valid\s+1', text):
+        return None
+    best = None
+    coding = None
+    for line in text.splitlines():
+        m = re.match(r'\s*sad\d+_coding_type\s+\[0x[0-9a-fA-F]+\]\s+(\S+)', line)
+        if m:
+            coding = m.group(1)
+            continue
+        m = re.match(r'\s*sad\d+_channels\s+(\d+)', line)
+        if m and coding == wanted:
+            n = int(m.group(1))
+            best = n if best is None else max(best, n)
+    return best
+
+
+def parse_eld_pcm_channels(text: str) -> int | None:
+    return parse_eld_channels(text, 'LPCM')
+
+
+def eld_max_channels(wanted: str) -> int | None:
+    best = None
+    for path in glob.glob('/proc/asound/card*/eld#*'):
+        try:
+            with open(path) as f:
+                n = parse_eld_channels(f.read(), wanted)
+        except OSError:
+            continue
+        if n is not None:
+            best = n if best is None else max(best, n)
+    return best
+
+
+def eld_max_pcm_channels() -> int | None:
+    return eld_max_channels('LPCM')
+
+
+# 5.1 -> 2.0 downmix for displays that take only 2 channels of PCM (the TV would drop centre/surround/LFE).
+# Channel order of the 6ch sink: FL FR RL RR FC LFE. Gains: front, centre, surround, LFE (sum kept low to avoid clipping).
+DOWN_PCM = 'vtmod_down'
+DOWN_DEFAULTS = {'front': 50, 'center': 40, 'surround': 50, 'lfe': 25}  # percent
+SETTINGS_FILE = os.environ.get(
+    'VTMOD_SETTINGS_FILE',
+    '/storage/.kodi/userdata/addon_data/flatpak.vacuumtubemod/settings.xml',
+)
+_SETTINGS_MTIME: float | None = None
+
+
+def settings_mtime() -> float | None:
+    try:
+        return os.stat(SETTINGS_FILE).st_mtime
+    except OSError:
+        return None
+
+
+def read_down_gains() -> dict[str, float]:
+    """Gains (0..1) from the add-on settings (percent sliders); defaults if missing or invalid."""
+    try:
+        with open(SETTINGS_FILE, encoding='utf-8', errors='replace') as f:
+            xml = f.read()
+    except OSError:
+        xml = ''
+    gains = {}
+    for key, default in DOWN_DEFAULTS.items():
+        m = re.search(r'<setting id="down_' + key + r'"[^>]*>\s*(-?\d+)\s*</setting>', xml)
+        val = int(m.group(1)) if m else default
+        gains[key] = round(max(0, min(100, val)) / 100.0, 3)
+    return gains
+ASOUND_CONF = os.environ.get('VTMOD_ASOUND_CONF', '/storage/.config/asound.conf')
+DOWN_BEGIN = '# >>> vtmod downmix (managed by flatpak.vacuumtubemod, do not edit)'
+DOWN_END = '# <<< vtmod downmix'
+
+
+def downmix_block(alsa_dev: str) -> str:
+    g = read_down_gains()
+    dev = alsa_dev.replace('\\', '\\\\').replace('"', '\\"')
+    return (
+        f'{DOWN_BEGIN}\n'
+        f'pcm.{DOWN_PCM} {{\n'
+        f'    type route\n'
+        f'    slave {{\n        pcm "{dev}"\n        channels 2\n    }}\n'
+        f'    ttable.0.0 {g["front"]}\n    ttable.1.1 {g["front"]}\n'
+        f'    ttable.2.0 {g["surround"]}\n    ttable.3.1 {g["surround"]}\n'
+        f'    ttable.4.0 {g["center"]}\n    ttable.4.1 {g["center"]}\n'
+        f'    ttable.5.0 {g["lfe"]}\n    ttable.5.1 {g["lfe"]}\n'
+        f'}}\n'
+        f'{DOWN_END}\n'
+    )
+
+
+def write_downmix_conf(alsa_dev: str) -> tuple[bool, bool]:
+    """Put (or refresh) our own block in asound.conf, everything else in the file stays untouched."""
+    try:
+        old = ''
+        if os.path.exists(ASOUND_CONF):
+            with open(ASOUND_CONF) as f:
+                old = f.read()
+        rest = re.sub(re.escape(DOWN_BEGIN) + r'.*?' + re.escape(DOWN_END) + r'\n?', '', old, flags=re.S)
+        if rest and not rest.endswith('\n'):
+            rest += '\n'
+        text = rest + downmix_block(alsa_dev)
+        changed = text != old
+        if changed:
+            os.makedirs(os.path.dirname(ASOUND_CONF), exist_ok=True)
+            tmp = ASOUND_CONF + '.vtmod.tmp'
+            with open(tmp, 'w') as f:
+                f.write(text)
+            os.replace(tmp, ASOUND_CONF)
+        return True, changed
+    except OSError as e:
+        with open(LOG, 'a') as f:
+            f.write(f"{time.strftime('%H:%M:%S')} audio: cannot write {ASOUND_CONF}: {e}\n")
+        return False, False
+
+
+DATA_DIR = os.path.dirname(os.path.dirname(STATE))  # .../addon_data/flatpak.vacuumtubemod (STATE is in userData/)
+
+
+def find_ffmpeg() -> str | None:
+    """An own /storage/ffmpeg wins, then the copy the add-on downloaded."""
+    for path in (os.environ.get('VTMOD_FFMPEG', ''), '/storage/ffmpeg', os.path.join(DATA_DIR, 'ffmpeg')):
+        if path and os.access(path, os.X_OK):
+            return path
+    return None
+
+
+AC3_PCM_PARAMS = 'AES0=0x06,AES1=0x82,AES2=0x00,AES3=0x02'  # non-audio (IEC 61937), 48 kHz
+CH_MAP = 'front-left,front-right,rear-left,rear-right,front-center,lfe'
+AC3_CH_MAP = 'front-left,front-right,front-center,lfe,side-left,side-right'  # what Chromium sends for 5.1
+_MODE = 'plain'  # 'plain' | 'down' | 'ac3'
+_AC3_DISABLED = False
+_AC3_FAILS: list[float] = []
+_BRIDGE: subprocess.Popen | None = None
+
+
+def read_setting_int(key: str, default: int = 0) -> int:
+    try:
+        with open(SETTINGS_FILE, encoding='utf-8', errors='replace') as f:
+            xml = f.read()
+    except OSError:
+        return default
+    m = re.search(r'<setting id="' + key + r'"[^>]*>\s*(-?\d+)\s*</setting>', xml)
+    return int(m.group(1)) if m else default
+
+
+def ac3_possible(alsa_dev: str) -> bool:
+    if _AC3_DISABLED or read_setting_int('audio_mode') != 1:
+        return False
+    if not alsa_dev.startswith('hdmi:') or find_ffmpeg() is None:
+        return False
+    n = eld_max_channels('AC-3')
+    return n is not None and n >= 6
+
+
+def log_line(msg: str) -> None:
+    with open(LOG, 'a') as f:
+        f.write(f"{time.strftime('%H:%M:%S')} {msg}\n")
+
+
+def stop_bridge() -> None:
+    global _BRIDGE
+    if _BRIDGE is not None:
+        try:
+            _BRIDGE.terminate()
+            _BRIDGE.wait(timeout=3)
+        except Exception:
+            try:
+                _BRIDGE.kill()
+            except Exception:
+                pass
+        _BRIDGE = None
+
+
+def start_bridge(alsa_dev: str) -> None:
+    global _BRIDGE
+    stop_bridge()
+    env = dict(os.environ)
+    env['VTMOD_AC3_PCM'] = f'{alsa_dev},{AC3_PCM_PARAMS}'
+    env['VTMOD_FFMPEG'] = find_ffmpeg() or ''
+    bridge = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ac3-bridge.py')
+    _BRIDGE = subprocess.Popen([sys.executable, bridge], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def bridge_alive() -> bool:
+    return _BRIDGE is not None and _BRIDGE.poll() is None
+
+
+def plan_mode(target_channels: int, alsa_dev: str) -> str:
+    if target_channels != 6:
+        return 'plain'
+    n = eld_max_pcm_channels()
+    if n is None or n >= 6:
+        return 'plain'
+    global _ELD_NOTED
+    if _ELD_NOTED != n:
+        _ELD_NOTED = n
+        log_line(f'audio: display takes only {n}ch PCM')
+    return 'ac3' if ac3_possible(alsa_dev) else 'down'
+
+
+def pactl_modules() -> list[tuple[str, str, str]]:
+    """(id, module, args) of our vtmod modules."""
+    out = subprocess.check_output(
+        ['pactl', 'list', 'short', 'modules'], text=True, stderr=subprocess.DEVNULL, timeout=2.0
+    )
+    mods = []
+    for line in out.splitlines():
+        cols = line.split('\t')
+        if len(cols) >= 3 and cols[1] in ('module-alsa-sink', 'module-null-sink') and 'name=vtmod' in cols[2]:
+            mods.append((cols[0], cols[1], cols[2]))
+    return mods
+
+
+def pactl_load(args: list[str]):
+    return subprocess.run(['pactl', 'load-module', *args], capture_output=True, text=True, timeout=4.0)
+
+
 def apply_audio_channels(target_channels: int, last_channels: int | None) -> int | None:
-    if target_channels == last_channels:
+    global _FORCE_2CH, _MODE, _SETTINGS_MTIME, _AC3_DISABLED
+    if _FORCE_2CH and target_channels == 6:
+        target_channels = 2
+
+    bridge_dead = _MODE == 'ac3' and not bridge_alive()
+    if bridge_dead:
+        now = time.monotonic()
+        _AC3_FAILS[:] = [t for t in _AC3_FAILS if now - t < 60] + [now]
+        log_line(f'audio: AC-3 bridge stopped ({len(_AC3_FAILS)}); see /tmp/vtmod-ac3-bridge.log')
+        if len(_AC3_FAILS) >= 3:
+            _AC3_DISABLED = True
+            log_line('audio: AC-3 disabled until restart, using the downmix')
+    settings_changed = _MODE in ('down', 'ac3') and settings_mtime() != _SETTINGS_MTIME
+    if target_channels == last_channels and not settings_changed and not bridge_dead:
         return last_channels
 
     kodi_dev = os.environ.get('KODI_AUDIO_DEVICE', '')
@@ -96,59 +335,91 @@ def apply_audio_channels(target_channels: int, last_channels: int | None) -> int
     alsa_dev = kodi_dev[5:] or 'sysdefault'
 
     try:
-        out = subprocess.check_output(
-            ['pactl', 'list', 'short', 'modules'],
-            text=True,
-            stderr=subprocess.DEVNULL,
-            timeout=2.0,
-        )
+        mods = pactl_modules()
     except Exception as e:
-        with open(LOG, 'a') as f:
-            f.write(f"{time.strftime('%H:%M:%S')} audio pactl list err={e}\n")
+        log_line(f'audio pactl list err={e}')
         return last_channels
 
-    vtmod_mods: list[tuple[str, int | None]] = []
-    for line in out.splitlines():
-        cols = line.split('	')
-        if len(cols) >= 3 and cols[1] == 'module-alsa-sink' and 'name=vtmod' in cols[2]:
-            m_ch = re.search(r'\bchannels=(\d+)', cols[2])
-            vtmod_mods.append((cols[0], int(m_ch.group(1)) if m_ch else None))
+    mode = plan_mode(target_channels, alsa_dev)
+    conf_changed = False
+    if mode == 'down':
+        _SETTINGS_MTIME = settings_mtime()
+        ok, conf_changed = write_downmix_conf(alsa_dev)
+        if not ok:
+            mode, target_channels, _FORCE_2CH = 'plain', 2, True
+    elif mode == 'ac3':
+        _SETTINGS_MTIME = settings_mtime()
 
-    if len(vtmod_mods) == 1 and vtmod_mods[0][1] == target_channels:
-        return target_channels
+    if mode == 'ac3':
+        want_mod, want_dev = 'module-null-sink', ''
+    else:
+        want_mod, want_dev = 'module-alsa-sink', (DOWN_PCM if mode == 'down' else alsa_dev)
 
-    for mod_id, _ in vtmod_mods:
-        subprocess.run(
-            ['pactl', 'unload-module', mod_id],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=2.0,
+    def args_match(m: tuple[str, str, str]) -> bool:
+        m_ch = re.search(r'\bchannels=(\d+)', m[2])
+        m_dev = re.search(r'\bdevice=(\S+)', m[2])
+        return (
+            m[1] == want_mod
+            and (int(m_ch.group(1)) if m_ch else None) == (6 if mode == 'ac3' else target_channels)
+            and (want_mod == 'module-null-sink' or (m_dev.group(1) if m_dev else '') == want_dev)
         )
 
-    res = subprocess.run(
-        [
-            'pactl',
-            'load-module',
-            'module-alsa-sink',
-            f'device={alsa_dev}',
-            'name=vtmod',
-            f'channels={target_channels}',
-        ],
-        capture_output=True,
-        text=True,
-        timeout=2.0,
-    )
+    if (
+        len(mods) == 1
+        and args_match(mods[0])
+        and not conf_changed
+        and not (mode == 'ac3' and not bridge_alive())
+        and not (mode == 'ac3' and settings_changed)
+    ):
+        _MODE = mode
+        return target_channels
+
+    stop_bridge()
+    for mod_id, _, _ in mods:
+        subprocess.run(['pactl', 'unload-module', mod_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2.0)
+
+    def load_alsa(dev: str, channels: int, with_map: bool):
+        args = ['module-alsa-sink', f'device={dev}', 'name=vtmod', f'channels={channels}']
+        if with_map:
+            args.append(f'channel_map={CH_MAP}')
+        return pactl_load(args)
+
+    res = None
+    if mode == 'ac3':
+        res = pactl_load(['module-null-sink', 'sink_name=vtmod', 'channels=6', f'channel_map={AC3_CH_MAP}', 'rate=48000'])
+        if res.returncode == 0:
+            subprocess.run(['pactl', 'set-default-sink', 'vtmod'], capture_output=True, timeout=2.0)
+            start_bridge(alsa_dev)
+        else:
+            log_line(f'audio AC-3 sink failed: {res.stderr.strip()} -> downmix')
+            _AC3_DISABLED = True
+            mode = 'down'
+            _SETTINGS_MTIME = settings_mtime()
+            ok, _ = write_downmix_conf(alsa_dev)
+            want_dev = DOWN_PCM
+            if not ok:
+                mode, target_channels, _FORCE_2CH = 'plain', 2, True
+                want_dev = alsa_dev
+            res = None
+    if res is None:
+        res = load_alsa(want_dev, 6 if mode == 'down' else target_channels, mode == 'down')
+        if mode == 'down' and res.returncode != 0:
+            log_line(f'audio downmix sink failed: {res.stderr.strip()} -> plain 2ch')
+            mode, target_channels, _FORCE_2CH = 'plain', 2, True
+            res = load_alsa(alsa_dev, 2, False)
     if res.returncode == 0:
-        new_id = res.stdout.strip()
-        with open(LOG, 'a') as f:
-            f.write(f"{time.strftime('%H:%M:%S')} audio channels={target_channels} -> mod {new_id}\n")
+        _MODE = mode
+        label = {'down': ' (downmix)', 'ac3': ' (AC-3)', 'plain': ''}[mode]
+        log_line(f'audio channels={target_channels}{label} -> mod {res.stdout.strip()}')
         return target_channels
 
-    with open(LOG, 'a') as f:
-        f.write(
-            f"{time.strftime('%H:%M:%S')} audio load failed (ch={target_channels}): {res.stderr.strip()}\n"
-        )
+    log_line(f'audio load failed (ch={target_channels}): {res.stderr.strip()}')
     return last_channels
+
+
+def _terminate(*_args) -> None:
+    stop_bridge()
+    sys.exit(0)
 
 
 def get_available_rates(available_modes: list[str], w: int, h: int) -> list[tuple[float, str]]:
@@ -320,6 +591,7 @@ def apply_display_state(
 
 
 def main() -> None:
+    signal.signal(signal.SIGTERM, _terminate)
     last_applied: tuple[str, str, str, int] | None = None
     last_audio_channels: int | None = None
     default_rr_by_out: dict[str, str] = {}

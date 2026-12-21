@@ -1,0 +1,39 @@
+// Controls for the two native caption-menu enhancements.
+'use strict'
+module.exports={
+    id:'subtitle_translation',
+    title:locale=>locale.subtitle_translation.title,
+    description:locale=>locale.subtitle_translation.description,
+    rows:(settings,locale)=>[
+        {type:'toggle',key:'subtitle_desktop_catalogue',
+            title:locale.subtitle_translation.desktop_title,
+            description:locale.subtitle_translation.desktop_description},
+        {type:'toggle',key:'subtitle_virtual_scrollbar',
+            title:locale.subtitle_translation.scrollbar_title,
+            description:locale.subtitle_translation.scrollbar_description},
+        {type:'toggle',key:'subtitle_remember_translation',
+            title:locale.subtitle_translation.remember_title,
+            description:locale.subtitle_translation.remember_description},
+        {type:'toggle',key:'captions_remember',
+            title:locale.subtitle_translation.captions_remember_title,
+            description:locale.subtitle_translation.captions_remember_description},
+        {type:'toggle',key:'subtitle_arial_bold',
+            title:locale.subtitle_translation.arial_title,
+            description:locale.subtitle_translation.arial_description},
+        {type:'choice',key:'subtitle_outline',options:[0,5,10,15,20,25,30],
+            format:v=>v===0?locale.subtitle_translation.outline_off:v+'%',
+            title:locale.subtitle_translation.outline_title,
+            description:locale.subtitle_translation.outline_description},
+        {type:'toggle',key:'subtitle_center',
+            title:locale.subtitle_translation.center_title,
+            description:locale.subtitle_translation.center_description},
+        {type:'choice',key:'subtitle_offset',options:[0,20,40,60,80,100,120,140,160,180,200,240,280,320],
+            format:v=>v===0?locale.subtitle_translation.px_default:v+' px',
+            title:locale.subtitle_translation.offset_title,
+            description:locale.subtitle_translation.offset_description},
+        {type:'choice',key:'subtitle_pages',options:[0,2,3,4],
+            format:v=>v===0?locale.subtitle_translation.pages_off:locale.subtitle_translation.pages_lines.replace('{value}',v),
+            title:locale.subtitle_translation.pages_title,
+            description:locale.subtitle_translation.pages_description}
+    ]
+}

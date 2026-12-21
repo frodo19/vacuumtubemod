@@ -124,6 +124,7 @@ KEY_RIGHT = 106
 KEY_DOWN = 108
 KEY_PAGEDOWN = 109
 KEY_INSERT = 110
+KEY_F12 = 88
 KEY_MUTE = 113
 KEY_VOLUMEDOWN = 114
 KEY_VOLUMEUP = 115
@@ -300,6 +301,7 @@ ACTION_DEFS: dict[str, tuple[int, str, str, str]] = {
     'vtSettingsHome':  (KEY_PAUSE,      'pause',      'app',      'VacuumTube Settings (Home only)'),
     'vtSettings':      (KEY_INSERT,     'insert',     'app',      'VacuumTube Settings (Global)'),
     'keymapEditor':    (KEY_SCROLLLOCK, 'scrolllock', 'app',      'Open Remote Keymap Editor'),
+    'screenshot':      (KEY_F12,        'f12',        'app',      'Screenshot'),
     # Playback Controls section
     'stop':            (KEY_X,          'x',          'playback', 'Stop / Exit Playback'),
     'play':            (KEY_P,          'p',          'playback', 'Play'),

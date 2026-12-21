@@ -21,3 +21,55 @@ msgstr ""
 msgctxt "#30004"
 msgid "Re-install runtime on next launch"
 msgstr ""
+
+msgctxt "#30010"
+msgid "Audio"
+msgstr ""
+
+msgctxt "#30011"
+msgid "5.1 output"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Front left/right level"
+msgstr ""
+
+msgctxt "#30013"
+msgid "Center (dialogue) level"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Surround level"
+msgstr ""
+
+msgctxt "#30015"
+msgid "Bass (LFE) level"
+msgstr ""
+
+msgctxt "#30016"
+msgid "Dolby Digital (AC-3)"
+msgstr ""
+
+msgctxt "#30018"
+msgid "ffmpeg download URL (tar.xz; /storage/ffmpeg is used if present)"
+msgstr ""
+
+msgctxt "#30019"
+msgid "5.1 output for this display"
+msgstr ""
+
+msgctxt "#30020"
+msgid "Stereo downmix"
+msgstr ""
+
+msgctxt "#30021"
+msgid "Dolby Digital (AC-3)"
+msgstr ""
+
+msgctxt "#30022"
+msgid "Display accepts only 2 PCM channels (set automatically)"
+msgstr ""
+
+msgctxt "#30023"
+msgid "Stereo downmix levels"
+msgstr ""
