@@ -21,4 +21,4 @@ Download these from the [upstream release `v<upstream version>`](https://github.
 2. Start **VacuumTube Mod** from Program Add-ons.
 
 ### Credits
-[atrugiel69](https://github.com/atrugiel69/vacuumtubemod) (VacuumTube Mod), [shy1132](https://github.com/shy1132/VacuumTube) (VacuumTube), [hcliec001](https://forum.libreelec.tv/core/user/34926-hcliec001/) and [nissel](https://forum.libreelec.tv/core/user/35969-nissel/) (LibreELEC forum), [frodo19](https://github.com/frodo19). Details in the [README](https://github.com/frodo19/vacuumtubemod#credits).
+[atrugiel69](https://github.com/atrugiel69/vacuumtubemod) (VacuumTube Mod), [shy1132](https://github.com/shy1132/VacuumTube) (VacuumTube), [hcliec001](https://forum.libreelec.tv/core/user/34926-hcliec001/) and [nissel](https://forum.libreelec.tv/core/user/35969-nissel/) (LibreELEC forum). Details in the [README](https://github.com/frodo19/vacuumtubemod#credits).

@@ -58,7 +58,6 @@ This project exists because of other people's work:
 - **[shy1132](https://github.com/shy1132/VacuumTube)** – VacuumTube (MIT), the app everything is based on.
 - **[hcliec001](https://forum.libreelec.tv/core/user/34926-hcliec001/)** (LibreELEC forum) – author of the first mod packages this work started from, including the Kodi sounds and the subtitle handling, and the idea behind Custom JS userscripts.
 - **[nissel](https://forum.libreelec.tv/core/user/35969-nissel/)** (LibreELEC forum) – the idea of dynamic 2.0 / 5.1 channel switching.
-- **[frodo19](https://github.com/frodo19)** – scrub-resume, pause bar hide, the new settings page layout, the Stats for nerds rework, the movable player bar, the Screenshot action in the remote editor, remembered captions and the direct Stats button.
 - **[Hyprland](https://github.com/hyprwm/Hyprland)** (BSD-3-Clause), **[Team LibreELEC](https://libreelec.tv)** (GPL-2.0-or-later), and **E-AC-3 patches** adapted from [Alex313031/thorium](https://github.com/Alex313031/thorium).
 
 ## License
