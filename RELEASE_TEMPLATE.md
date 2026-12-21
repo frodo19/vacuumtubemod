@@ -9,7 +9,6 @@ Based on **[atrugiel69/vacuumtubemod](https://github.com/atrugiel69/vacuumtubemo
 
 ### Files in this release
 - `flatpak.vacuumtubemod-<version>.zip` – the add-on (includes the app bundle)
-- `app.asar` – the app bundle on its own
 
 ### Also needed (from upstream's release, unchanged)
 Download these from the [upstream release `v<upstream version>`](https://github.com/atrugiel69/vacuumtubemod/releases/tag/v<upstream version>); they are not re-published here:
