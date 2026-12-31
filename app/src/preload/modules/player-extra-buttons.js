@@ -1,4 +1,4 @@
-// Adds two shortcut buttons (Quality, Stats for nerds) to the player's CC/Settings button group.
+// Adds three shortcut buttons (Quality, Stats for nerds, Screen off) to the player's CC/Settings button group.
 // They drive YouTube TV's own Settings menu with genuine input events sent from the main process.
 'use strict'
 const configManager = require('../config')
@@ -12,14 +12,15 @@ const enabled = () => configManager.get().player_extra_buttons !== false
 
 const ICONS = {
     quality: '<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="15.6" font-size="8.6" font-weight="700" text-anchor="middle" fill="currentColor" font-family="Arial,sans-serif">HD</text></svg>',
+    screenoff: '<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="2" y="4.5" width="20" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="20" width="8" height="2" fill="currentColor"/><path d="M3 3 L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     stats: '<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="11" y="10.5" width="2" height="6.5" fill="currentColor"/><rect x="11" y="6.8" width="2" height="2.2" fill="currentColor"/></svg>'
 }
-const LABELS = { quality: 'Quality', stats: 'Stats for nerds' }
+const LABELS = { quality: 'Quality', stats: 'Stats for nerds', screenoff: 'Screen off' }
 const localeProvider = require('../util/localeProvider')
 const labelOf = (kind) => {
     try {
         const t = localeProvider.getLocale()?.settings?.subtitle_translation
-        return (kind === 'quality' ? t?.bar_quality : t?.bar_stats) || LABELS[kind]
+        return (kind === 'quality' ? t?.bar_quality : kind === 'screenoff' ? t?.bar_screenoff : t?.bar_stats) || LABELS[kind]
     } catch { return LABELS[kind] }
 }
 
@@ -82,6 +83,7 @@ function ensureButtons() {
         b.addEventListener('click', () => run(kind))
         return b
     }
+    f.gear.insertAdjacentElement('afterend', make('screenoff'))
     f.gear.insertAdjacentElement('afterend', make('stats'))
     f.gear.insertAdjacentElement('afterend', make('quality'))
 }
@@ -157,7 +159,24 @@ function toggleStatsDirect() {
         return true
     } catch { return false }
 }
+// Screen off: a pure black layer over everything, playback and sound go on. Any key or click brings the picture back.
+const CURTAIN_ID = 'vt-screen-off'
+let curtainAt = 0
+const curtain = () => document.getElementById(CURTAIN_ID)
+function screenOff(on) {
+    const cur = curtain()
+    if (!on) { cur?.remove(); return }
+    if (cur) return
+    const d = document.createElement('div')
+    d.id = CURTAIN_ID
+    d.style.cssText = 'position:fixed;inset:0;background:#000;z-index:2147483647;cursor:none;'
+    curtainAt = Date.now()
+    d.addEventListener('pointerdown', () => screenOff(false), true)
+    ;(document.body || document.documentElement).appendChild(d)
+    try { document.activeElement?.blur?.() } catch {}
+}
 async function run(kind, wake) {
+    if (kind === 'screenoff') { screenOff(true); return }
     if (busy) return
     if (kind === 'stats' && toggleStatsDirect()) { setTimeout(paint, 120); return }
     busy = true
@@ -242,6 +261,14 @@ let learnKind = null
 const keyIdOf = (e) => (e.code && e.code !== 'Unidentified' ? e.code : e.key)
 
 module.exports = function installPlayerExtraButtons() {
+    // first listener: while the screen is off, the first key press only brings the picture back
+    window.addEventListener('keydown', (e) => {
+        if (!curtain()) return
+        e.preventDefault(); e.stopImmediatePropagation()
+        if (e.repeat || Date.now() - curtainAt < 700) return // the key press that started it must not end it
+        screenOff(false)
+    }, true)
+    window.addEventListener('hashchange', () => { if (!onWatch()) screenOff(false) })
     // remote/keyboard shortcuts for the Quality and Stats actions (learned from the settings)
     window.addEventListener('keydown', (e) => {
         if (e.repeat) return

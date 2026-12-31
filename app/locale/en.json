@@ -450,6 +450,7 @@
             "captions_remember_description": "If you turned the CC button on, captions are switched on again at the start of every video, even after restarting the app.",
             "bar_quality": "Quality",
             "bar_stats": "Stats for nerds",
+            "bar_screenoff": "Screen off",
             "extra_buttons_title": "Quality and Stats buttons in the player bar",
             "extra_buttons_description": "Adds Quality and Stats for nerds shortcut buttons next to the CC and Settings buttons.",
             "bar_offset_title": "Move player bar down",

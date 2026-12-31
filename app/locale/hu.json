@@ -429,6 +429,7 @@
             "captions_remember_description": "Ha bekapcsoltad a CC gombot, a felirat minden videó elején újra bekapcsol, az alkalmazás újraindítása után is.",
             "bar_quality": "Minőség",
             "bar_stats": "Statisztikák",
+            "bar_screenoff": "Képernyő ki",
             "extra_buttons_title": "Minőség és Statisztika gombok a lejátszósávban",
             "extra_buttons_description": "Minőség és Stats for nerds (statisztika) gyorsgombokat ad a CC és a Beállítások gomb mellé.",
             "bar_offset_title": "Lejátszósáv lejjebb tolása",

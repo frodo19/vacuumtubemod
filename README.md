@@ -11,7 +11,7 @@ This edition adds a number of playback, subtitle and settings features on top of
 **Player**
 - **Scrub-resume**: after you scrub with Left/Right the video continues by itself after a delay you choose (0.1 – 10 s, default 2 s).
 - **Pause bar hide**: the player bar hides while paused after a delay you choose (3 – 30 s, default 5 s).
-- **Movable player bar** (captions follow it) and extra **Quality (HD)** and **Stats for nerds** buttons in the bar. The Stats button toggles the panel directly through the player API.
+- **Movable player bar** (captions follow it) and extra **Quality (HD)**, **Stats for nerds** and **Screen off** buttons in the bar. The Stats button toggles the panel directly through the player API; Screen off puts a pure black layer over the picture while playback and sound go on (any key brings it back).
 - **Stats for nerds** page: panel size, opacity, maximum width and corner.
 
 **Subtitles**
