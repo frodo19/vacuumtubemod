@@ -1,13 +1,15 @@
 // Two small helpers for the player, both switchable in the settings (General -> Behavior):
 //  1. scrub_resume: after scrubbing with left/right the player waits on a still frame for OK; here the OK is pressed
 //     for you after a short pause in the input, so the video simply continues from the new position.
-//  2. pause_hide_bar: while the video is paused, the player bar slides down after a while (any key brings it back).
+//  2. pause_hide_bar: while the video is paused, the player bar slides down after a while (any key brings it back);
+//     the dark gradient behind the bar fades out with it.
 'use strict'
 const configManager = require('../config')
 
 const STYLE_ID = 'vt-pause-hide-style'
 const HIDE_CLASS = 'vt-pause-hide'
-const CSS = `html.${HIDE_CLASS} ytlr-watch-default yt-focus-container[idomkey="controls"] { transform: translateY(120%) !important; opacity: 0 !important; transition: transform .35s ease, opacity .35s ease !important; }`
+const CSS = `html.${HIDE_CLASS} ytlr-watch-default yt-focus-container[idomkey="controls"] { transform: translateY(120%) !important; opacity: 0 !important; transition: transform .35s ease, opacity .35s ease !important; }
+html.${HIDE_CLASS} ytlr-squeezeback-player-overlay > div[idomkey="shadow"] { opacity: 0 !important; transition: opacity .35s ease !important; }`
 
 module.exports = function installScrubResume() {
     const watch = () => !!(document.body && document.body.classList.contains('WEB_PAGE_TYPE_WATCH'))

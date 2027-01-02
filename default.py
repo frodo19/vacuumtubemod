@@ -40,7 +40,7 @@ SESSION_SCRIPT = os.path.join(ADDON_PATH, 'bin', 'start-vtmod-session')
 
 APP_ID = 'rocks.shy.VacuumTubeMod'
 RUNTIME_VERSION = '44.5.1-1'
-APP_ASAR_VERSION = '1.4.1'
+APP_ASAR_VERSION = '1.4.2'
 LEGACY_RUNTIME_ARCHIVE = 'vacuumtube-mod-runtime-x86_64.tar.gz'
 ELECTRON_RUNTIME_ARCHIVE = 'vacuumtube-mod-electron-x86_64.tar.gz'
 FLATHUB_URL = 'https://dl.flathub.org/repo/flathub.flatpakrepo'

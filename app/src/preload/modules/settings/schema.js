@@ -106,7 +106,10 @@ module.exports = (locale) => [
             {
                 id: 'player', column: 'right',
                 rows: [
-                    { type: 'toggle', key: 'player_extra_buttons', title: locale.subtitle_translation.extra_buttons_title, description: locale.subtitle_translation.extra_buttons_description },
+                    { type: 'toggle', key: 'player_button_quality', title: locale.subtitle_translation.bar_quality_title, description: locale.subtitle_translation.bar_quality_description },
+                    { type: 'toggle', key: 'player_button_stats', title: locale.subtitle_translation.bar_stats_title, description: locale.subtitle_translation.bar_stats_description },
+                    { type: 'toggle', key: 'player_button_screenoff', title: locale.subtitle_translation.bar_screenoff_title, description: locale.subtitle_translation.bar_screenoff_description },
+                    { type: 'choice', key: 'progress_color', options: [ '', '#ff0000', '#ff9800', '#e91e63' ], format: (v) => v || locale.subtitle_translation.progress_color_default, title: locale.subtitle_translation.progress_color_title, description: locale.subtitle_translation.progress_color_description },
                     { type: 'choice', key: 'player_bar_offset', options: [ 0, 30, 60, 90, 120, 160, 200, 230, 260, 290, 320, 350, 400 ], format: (v) => v === 0 ? locale.subtitle_translation.px_default : (v > 230 ? v + ' px (' + locale.subtitle_translation.bar_overlap + ')' : v + ' px'), title: locale.subtitle_translation.bar_offset_title, description: locale.subtitle_translation.bar_offset_description },
                     { type: 'toggle', key: 'scrub_resume' },
                     { type: 'choice', key: 'scrub_resume_delay', options: [ 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 2, 3, 4, 5, 6, 8, 10 ], format: formatUnit('second'), dependsOn: 'scrub_resume' },

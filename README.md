@@ -10,8 +10,9 @@ This edition adds a number of playback, subtitle and settings features on top of
 
 **Player**
 - **Scrub-resume**: after you scrub with Left/Right the video continues by itself after a delay you choose (0.1 – 10 s, default 2 s).
-- **Pause bar hide**: the player bar hides while paused after a delay you choose (3 – 30 s, default 5 s).
-- **Movable player bar** (captions follow it) and extra **Quality (HD)**, **Stats for nerds** and **Screen off** buttons in the bar. The Stats button toggles the panel directly through the player API; Screen off puts a pure black layer over the picture while playback and sound go on (any key brings it back).
+- **Pause bar hide**: the player bar hides while paused after a delay you choose (3 – 30 s, default 5 s); the dark gradient at the bottom of the picture fades out with it.
+- **Movable player bar** (captions follow it) and extra **Quality (HD)**, **Stats for nerds** and **Screen off** buttons in the bar. The Stats button toggles the panel directly through the player API; Screen off puts a pure black layer over the picture while playback and sound go on (any key brings it back). Each of the three buttons can be switched off separately in the settings.
+- **Progress bar colour**: the played part of the progress bar (also on videos with chapters) can be red, orange or pink while it is not focused; YouTube's own red stays while you scrub.
 - **Stats for nerds** page: panel size, opacity, maximum width and corner.
 
 **Subtitles**

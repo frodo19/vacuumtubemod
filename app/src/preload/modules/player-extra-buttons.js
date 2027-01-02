@@ -9,6 +9,8 @@ const STYLE_ID = 'vt-ext-buttons-style'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const onWatch = () => /^#\/watch/.test(location.hash)
 const enabled = () => configManager.get().player_extra_buttons !== false
+const KINDS = ['quality', 'stats', 'screenoff']
+const wanted = () => { const c = configManager.get(); return KINDS.filter((k) => c[`player_button_${k}`] !== false) }
 
 const ICONS = {
     quality: '<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="15.6" font-size="8.6" font-weight="700" text-anchor="middle" fill="currentColor" font-family="Arial,sans-serif">HD</text></svg>',
@@ -59,7 +61,11 @@ function ensureStyle() {
 let cache = null // last measured { size, gap }: the framework re-renders the row and drops our nodes, re-add them at once with the same size
 function ensureButtons() {
     const f = findGear()
-    if (!f || !f.group || f.group.querySelector(`[${ATTR}]`)) return
+    if (!f || !f.group) return
+    const want = wanted()
+    const have = exts().map((b) => b.getAttribute(ATTR))
+    if (have.length === want.length && want.every((k, i) => have[i] === k)) return
+    exts().forEach((b) => b.remove()) // the switches changed: rebuild the set
     const ref = f.gear.querySelector('yt-button-container') || f.gear
     const r = ref.getBoundingClientRect()
     if (r.width && r.height) {
@@ -83,9 +89,7 @@ function ensureButtons() {
         b.addEventListener('click', () => run(kind))
         return b
     }
-    f.gear.insertAdjacentElement('afterend', make('screenoff'))
-    f.gear.insertAdjacentElement('afterend', make('stats'))
-    f.gear.insertAdjacentElement('afterend', make('quality'))
+    want.slice().reverse().forEach((k) => f.gear.insertAdjacentElement('afterend', make(k)))
 }
 
 const send = (spec) => ipcRenderer.invoke('vt-input', spec).catch(() => false)
@@ -353,6 +357,25 @@ module.exports = function installPlayerExtraButtons() {
         } catch {}
     }
     setInterval(applyBar, 700)
+    // played part of the progress bar: own colour while the bar is idle (YouTube shows white); while it is focused
+    // (seeking) YouTube's own red stays. The slider holds two bars, buffered first and played second.
+    const PROG_ID = 'vt-progress-style'
+    const applyProgress = () => {
+        try {
+            const c = String(configManager.get().progress_color || '')
+            const ok = /^#[0-9a-fA-F]{3,8}$/.test(c)
+            let st = document.getElementById(PROG_ID)
+            if (!ok) { if (st) st.textContent = ''; return }
+            if (!st) { st = document.createElement('style'); st.id = PROG_ID; (document.head || document.documentElement).appendChild(st) }
+            const idle = 'ytlr-progress-bar:not(.zylon-focus):not(:focus-within)'
+               // plain bar: 2nd child of the slider = played part. Chaptered bar: finished chapters (those before the one holding "current-chapter") + the current-chapter fill
+               const css = `${idle} [idomkey="slider"] > div:nth-child(2),
+                   ${idle} [idomkey="current-chapter"],
+                   ${idle} [idomkey^="chapter-"]:has(~ [idomkey^="chapter-"] > [idomkey="current-chapter"]) { background-color: ${c} !important; }`
+            if (st.textContent !== css) st.textContent = css
+        } catch {}
+    }
+    setInterval(applyProgress, 700)
     const STATS_ID = 'vt-stats-style'
     const applyStats = () => {
         try {

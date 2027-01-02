@@ -53,6 +53,9 @@ const defaults = { //mess
     subtitle_virtual_scrollbar: true, //slim native caption-menu scrollbar with continuous hold paging
     subtitle_arial_bold: false, //render native captions in Arial Bold (falls back to Liberation Sans)
     player_extra_buttons: true, //Quality and Stats for nerds shortcut buttons next to CC/Settings in the player
+    player_button_quality: true, //show the Quality button (needs player_extra_buttons)
+    player_button_stats: true, //show the Stats for nerds button (needs player_extra_buttons)
+    player_button_screenoff: true, //show the Screen off button (needs player_extra_buttons)
     subtitle_center: false, //centre native captions horizontally on the video
     subtitle_pages: 0, //page-style roll-up captions: 0 = YouTube scrolling, 2-4 = lines per page
     subtitle_remember_translation: false, //reuse the auto-translation language last picked in the caption menu
@@ -65,6 +68,7 @@ const defaults = { //mess
     stats_key: '', //key code that toggles Stats for nerds (learned from settings)
     screenshot_key: '', //key code that saves a screenshot (learned from settings)
     player_bar_offset: 0, //move the player control bar down by this many pixels
+    progress_color: '#ff0000', //colour of the played part of the progress bar while it is not focused ('' = YouTube's white)
     stats_scale: 100, //Stats for nerds panel size in percent
     stats_opacity: 100, //Stats for nerds panel opacity in percent
     stats_width: 0, //Stats for nerds max width in percent of screen (0 = default), long lines wrap
